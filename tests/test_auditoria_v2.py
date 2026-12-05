@@ -1,4 +1,5 @@
 import unittest
+from dataclasses import replace
 
 import numpy as np
 import pandas as pd
@@ -34,6 +35,25 @@ class SimulationTests(unittest.TestCase):
         self.assertFalse(np.allclose(
             unbiased_visible["evaluacion_supervisor"], biased_visible["evaluacion_supervisor"]
         ))
+
+    def test_gender_and_reduced_hours_penalties_are_separately_controlled(self):
+        base_config = SimulationConfig(n_employees=500, penalty_women=0, penalty_reduced_hours=0)
+        base_visible, base_hidden = simulate_data(base_config)
+        gender_visible, gender_hidden = simulate_data(replace(base_config, penalty_women=0.30))
+        hours_visible, hours_hidden = simulate_data(replace(base_config, penalty_reduced_hours=0.20))
+
+        pd.testing.assert_frame_equal(base_hidden, gender_hidden)
+        pd.testing.assert_frame_equal(base_hidden, hours_hidden)
+        gender_change = gender_visible["evaluacion_supervisor"] - base_visible["evaluacion_supervisor"]
+        hours_change = hours_visible["evaluacion_supervisor"] - base_visible["evaluacion_supervisor"]
+        np.testing.assert_allclose(
+            gender_change,
+            np.where(gender_visible["genero"] == "mujer", -0.30, 0),
+        )
+        np.testing.assert_allclose(
+            hours_change,
+            -0.20 * hours_visible["jornada_reducida"].to_numpy(),
+        )
 
     def test_audit_reports_three_models_and_hidden_performance_metrics(self):
         result = run_audit(SimulationConfig(n_employees=500))

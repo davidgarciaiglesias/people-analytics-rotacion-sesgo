@@ -88,17 +88,50 @@ La razón de selección es el cociente entre la tasa del grupo con menor selecci
 
 En esta ejecución, añadir género al modelo entrenado con notas sesgadas empeora la brecha observada frente al rendimiento real. Comparada con ese modelo, la rúbrica estructurada recupera mejor el rendimiento y reduce las brechas de oportunidad de género y jornada reducida, aunque ambas siguen presentes. Es una demostración controlada, no una garantía de que una rúbrica real esté libre de sesgo.
 
-## Cómo reproducirlo
+## Descargar y ejecutar el algoritmo
 
-Instala las dependencias y ejecuta la auditoría desde la raíz del repositorio:
+El algoritmo de auditoría está en `src/auditoria_v2.py`. Para obtenerlo, en esta página de GitHub pulsa **Code → Download ZIP** y descomprime el archivo, o clona el repositorio:
 
 ```bash
-pip install -r requirements.txt
+git clone https://github.com/davidgarciaiglesias/people-analytics-rotacion-sesgo.git
+cd people-analytics-rotacion-sesgo
+```
+
+Necesitas Python 3.10 o posterior. Desde la carpeta raíz del proyecto, crea un entorno e instala las dependencias. En macOS o Linux:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+```
+
+En Windows PowerShell:
+
+```powershell
+py -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+```
+
+Ejecuta la simulación y la auditoría:
+
+```bash
 python src/auditoria_v2.py
+```
+
+El programa entrena los tres modelos y muestra sus métricas en JSON. Puedes variar las penalizaciones, por ejemplo:
+
+```bash
+python src/auditoria_v2.py --penalty-women 0.15 --penalty-reduced-hours 0.10
+```
+
+Para verificar la reproducibilidad y las métricas:
+
+```bash
 python -m unittest discover -s tests -v
 ```
 
-El programa imprime los resultados en JSON. Los sesgos se pueden cambiar, por ejemplo, con `python src/auditoria_v2.py --penalty-women 0.15 --penalty-reduced-hours 0.10`. La semilla y el resto de parámetros también están definidos en `SimulationConfig`. Los datos se generan en memoria y la verdad oculta no se exporta ni se entrega al modelo.
+El repositorio contiene el código fuente, no un modelo preentrenado: cada ejecución genera los datos y vuelve a ajustar los modelos con la semilla configurada. Los datos se crean en memoria y la verdad oculta no se entrega a los modelos.
 
 ## Limitaciones
 
@@ -112,7 +145,7 @@ Son datos **sintéticos** y los valores de los parámetros (fuerza de cada relac
 
 ## Herramientas
 
-Python (pandas, numpy, statsmodels, scikit-learn, lifelines).
+Python (NumPy, pandas y scikit-learn para la auditoría V2).
 
 ## Licencia
 
