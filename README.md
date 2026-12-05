@@ -39,15 +39,17 @@ flowchart LR
     B -->|más riesgo| S[Salida de la empresa]
     E -->|menos riesgo| S
     R --> N[Nota del supervisor]
+    G[Género] -->|− en V2| N
+    J[Jornada reducida] -->|− en V2| N
 ```
 
 - **Demandas, autonomía, burnout y engagement** se miden con cuestionarios tipo Likert de 4-5 ítems (con error de medida).
 - **El rendimiento real** nunca se entrega al analista: se guarda aparte para validar.
-- **La nota del supervisor** (1-5) refleja el rendimiento real más ruido.
+- **La nota del supervisor** (1-5) parte del rendimiento real más ruido; en V2 añade penalizaciones controladas por género y jornada reducida.
 - **La rotación** se simula con un modelo de riesgos proporcionales, con censura a los 24 meses.
 - Versión simplificada del diseño original: no incluye el apoyo del supervisor.
 
-## Resultados principales
+## Resultados de la versión inicial (V1, sin sesgo)
 
 | Qué se comprueba | Valor programado | Valor recuperado |
 |---|---|---|
@@ -59,28 +61,44 @@ flowchart LR
 | Algoritmo de "alto potencial" (AUC frente a las notas) | n/a | 0,70 |
 | Seleccionados que son realmente top (azar ≈ 30 %) | n/a | 52 % |
 
-Los efectos sobre el burnout salen algo más bajos que los programados por la **atenuación debida al error de medida** de los cuestionarios. Detalle completo en el [informe](reports/informe.md).
+Los efectos sobre el burnout salen algo más bajos que los programados por la **atenuación debida al error de medida** de los cuestionarios. Estos son los resultados de la versión inicial; la nueva auditoría V2 aparece más abajo. Detalle completo en el [informe](docs/informe).
 
 ## Estructura del repositorio
 
 ```
-data/       datos simulados (datos_visibles.csv y verdad_oculta.csv)
-src/        código: atlantica_contact_completo.py (y cuadernos de Colab)
-reports/    informe del proyecto (informe.md)
+src/        simulación y auditoría reproducible (auditoria_v2.py)
+tests/      pruebas de reproducibilidad, separación y métricas
+docs/       diseño del proyecto e informe de resultados
+data/       reservado para datos exportados (la simulación no los publica)
 ```
+
+## Versión 2.0: auditoría inicial de sesgo
+
+El simulador controla por separado la penalización directa a mujeres (`0,30`) y la asociada a jornada reducida (`0,20`). El rendimiento real no depende del género ni de la jornada. Se comparan modelos logísticos entrenados para detectar las valoraciones altas del supervisor, con y sin género, y una mitigación que cambia el objetivo a una rúbrica estructurada simulada sin penalización de grupo.
+
+En la partición de evaluación reservada (450 de 1.500 personas), los tres modelos seleccionan el 30 % con mayor puntuación. La equidad se calcula frente al 30 % de mayor rendimiento real **oculto**, nunca utilizado para entrenar:
+
+| Modelo | AUC frente al rendimiento real oculto | Razón de selección min/max (género) | Diferencia de oportunidad mujeres − hombres | Razón de selección min/max (jornada) | Diferencia de oportunidad jornada reducida − completa |
+|---|---:|---:|---:|---:|---:|
+| Nota del supervisor, sin género | 0,745 | 0,887 | −0,057 | 0,427 | −0,230 |
+| Nota del supervisor, con género | 0,720 | 0,409 | −0,373 | 0,569 | −0,222 |
+| Rúbrica estructurada, sin género | 0,744 | 0,861 | −0,036 | 0,569 | −0,157 |
+
+La razón de selección es el cociente entre la tasa del grupo con menor selección y la del grupo con mayor selección. La diferencia de oportunidad es la diferencia entre las tasas de selección de las personas que sí pertenecen al grupo de alto rendimiento real. El informe también presenta paridad demográfica y odds igualadas, que incorporan tanto la diferencia de verdaderos positivos como la de falsos positivos.
+
+En esta ejecución, añadir género al modelo entrenado con notas sesgadas empeora la brecha observada frente al rendimiento real. Comparada con ese modelo, la rúbrica estructurada recupera mejor el rendimiento y reduce las brechas de oportunidad de género y jornada reducida, aunque ambas siguen presentes. Es una demostración controlada, no una garantía de que una rúbrica real esté libre de sesgo.
 
 ## Cómo reproducirlo
 
-**Opción 1: Google Colab (sin instalar nada).** Abre un cuaderno nuevo, pega el contenido de `src/atlantica_contact_completo.py` en una celda, añade `!pip install lifelines -q` como primera línea y ejecútala.
-
-**Opción 2: en local.**
+Instala las dependencias y ejecuta la auditoría desde la raíz del repositorio:
 
 ```bash
 pip install -r requirements.txt
-python src/atlantica_contact_completo.py
+python src/auditoria_v2.py
+python -m unittest discover -s tests -v
 ```
 
-La semilla aleatoria está fija (`2026`), así que salen siempre los mismos datos y resultados.
+El programa imprime los resultados en JSON. Los sesgos se pueden cambiar, por ejemplo, con `python src/auditoria_v2.py --penalty-women 0.15 --penalty-reduced-hours 0.10`. La semilla y el resto de parámetros también están definidos en `SimulationConfig`. Los datos se generan en memoria y la verdad oculta no se exporta ni se entrega al modelo.
 
 ## Limitaciones
 
@@ -88,7 +106,7 @@ Son datos **sintéticos** y los valores de los parámetros (fuerza de cada relac
 
 ## Próximos pasos
 
-- Añadir una **auditoría de equidad** del algoritmo con un sesgo en las evaluaciones como parámetro, y un análisis de sensibilidad según su tamaño.
+- Repetir el análisis con varias semillas y tamaños de penalización para estimar la variabilidad de las métricas.
 - Incorporar el apoyo del supervisor y un análisis factorial confirmatorio de las escalas.
 - Un dashboard sencillo con los resultados.
 

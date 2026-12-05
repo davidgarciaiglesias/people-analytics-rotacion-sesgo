@@ -116,15 +116,59 @@ El algoritmo está limitado por la calidad de la información que recibe: las no
 - **Medición simplificada.** Cargas iguales en todos los ítems, sin errores correlacionados, sin análisis factorial confirmatorio.
 - **Modelo simplificado.** Se omitió el apoyo del supervisor del diseño original; la rotación se modela con riesgo constante en el tiempo.
 - **Algoritmo básico.** Regresión logística sin ajuste de hiperparámetros ni comparación con otros modelos.
-- **Equidad no evaluada.** Esta versión no incluye ningún sesgo en las evaluaciones ni una auditoría de equidad del algoritmo.
+- **Equidad en la versión inicial.** Los resultados de las secciones anteriores corresponden a la primera simulación, sin sesgo. La auditoría de la Versión 2.0 se documenta a continuación.
 
 ## 7. Próximos pasos
 
-1. Reintroducir un sesgo en las evaluaciones como **parámetro** y hacer un análisis de sensibilidad según su tamaño, con auditoría de equidad del algoritmo (impacto adverso, igualdad de oportunidades) y pruebas de mitigación.
-2. Repetir la simulación muchas veces para obtener la variabilidad de cada resultado.
-3. Añadir el apoyo del supervisor y un análisis factorial confirmatorio.
-4. Presentar los resultados en un dashboard.
+1. Repetir la auditoría con varias semillas y tamaños de penalización para estimar la variabilidad de las métricas.
+2. Añadir el apoyo del supervisor y un análisis factorial confirmatorio.
+3. Presentar los resultados en un dashboard.
 
 ## 8. Reproducibilidad
 
-Código en [`src/atlantica_contact_completo.py`](../src/atlantica_contact_completo.py). Semilla fija (2026). Dependencias en `requirements.txt`.
+La auditoría inicial de V2 se reproduce desde la raíz con `pip install -r requirements.txt`, `python src/auditoria_v2.py` y `python -m unittest discover -s tests -v`. La semilla fija es 2026. La verdad oculta se genera por separado y solo se usa tras entrenar y predecir.
+
+## 9. Versión 2.0: sesgo en las evaluaciones y auditoría de equidad
+
+### 9.1 Diseño y separación de datos
+
+La simulación conserva las relaciones del modelo JD-R y genera dos penalizaciones configurables en la valoración continua del supervisor: `0,30` para mujeres y `0,20` para personas con jornada reducida. El rendimiento real no depende de género ni de jornada. La jornada reducida es más frecuente entre mujeres (25 % frente a 8 %), por lo que también actúa como proxy asociado al género.
+
+El conjunto visible contiene las variables demográficas, los ítems de las escalas, la nota del supervisor y una señal de evaluación estructurada. La tabla oculta contiene las variables latentes y el rendimiento real. Los modelos solo reciben el conjunto visible; el rendimiento real oculto se une por ID después de obtener las predicciones. La partición entrenamiento/evaluación es 70/30, estratificada por la etiqueta de valoración alta y fijada con la semilla 2026.
+
+Se compararon tres modelos logísticos: (1) nota del supervisor como objetivo, sin género entre los predictores; (2) el mismo objetivo con género; y (3) mitigación, usando como objetivo una rúbrica estructurada simulada sin penalización de grupo y excluyendo género como predictor. Los tres ordenan las puntuaciones y seleccionan el 30 % superior en el conjunto de evaluación.
+
+### 9.2 Definiciones de las métricas
+
+- **Razón de tasas de selección:** tasa menor dividida por la mayor entre los dos grupos comparados. Un valor de 1 representa tasas observadas iguales.
+- **Paridad demográfica:** diferencia de tasas de selección; aquí se informa como mujeres menos hombres y jornada reducida menos jornada completa.
+- **Igualdad de oportunidad:** diferencia de verdaderos positivos entre los grupos, entre quienes realmente están en el 30 % de mayor rendimiento oculto.
+- **Odds igualadas:** mayor valor absoluto entre la diferencia de verdaderos positivos y la de falsos positivos. Cero representa igualdad en ambas tasas para esta partición.
+
+Estas métricas describen diferencias en esta simulación y partición; ninguna por sí sola demuestra justicia global ni sustituye una decisión contextual sobre los costes de errores.
+
+### 9.3 Resultados
+
+| Modelo | AUC frente a nota/criterio de entrenamiento | AUC frente al rendimiento real oculto | Razón de selección min/max (género) | Paridad mujeres − hombres | Igualdad de oportunidad mujeres − hombres | Odds igualadas, género | Razón de selección min/max (jornada) | Paridad jornada reducida − completa | Igualdad de oportunidad jornada reducida − completa | Odds igualadas, jornada |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Supervisor, sin género | 0,729 | 0,745 | 0,887 | +0,036 | −0,057 | 0,057 | 0,427 | −0,189 | −0,230 | 0,230 |
+| Supervisor, con género | 0,719 | 0,720 | 0,409 | −0,259 | −0,373 | 0,373 | 0,569 | −0,139 | −0,222 | 0,222 |
+| Rúbrica estructurada, sin género | 0,691 | 0,744 | 0,861 | +0,045 | −0,036 | 0,052 | 0,569 | −0,139 | −0,157 | 0,157 |
+
+La partición contiene 450 personas: 240 mujeres, 210 hombres y 71 personas con jornada reducida. Las tasas de selección de los grupos de jornada reducida son, por tanto, más sensibles a casos individuales que las tasas por género.
+
+### 9.4 Interpretación y mitigación
+
+El modelo con género aprende información predictiva asociada a la penalización directa de las notas y muestra una brecha grande frente al rendimiento real oculto: la tasa de selección de mujeres es menor (razón 0,409; diferencia de igualdad de oportunidad −0,373). Quitar género reduce mucho la brecha por género en esta ejecución, pero no resuelve el patrón por jornada reducida: su razón de selección es 0,427 y su diferencia de igualdad de oportunidad es −0,230.
+
+La mitigación reemplaza la nota sesgada por una señal de rúbrica estructurada simulada a partir del rendimiento real más ruido independiente, sin penalización directa ni por jornada, y entrena sin género. En comparación con el modelo que usa notas y género, la AUC frente al rendimiento oculto aumenta de 0,720 a 0,744; la razón de selección por género aumenta de 0,409 a 0,861; y la razón por jornada reducida pasa de 0,569 a 0,569, mientras que la diferencia de igualdad de oportunidad mejora de −0,222 a −0,157. Persisten diferencias, especialmente por jornada reducida.
+
+Esta mitigación es defendible **solo como hipótesis de proceso**: sustituir una valoración general de supervisor por criterios de trabajo observables, estructurados y revisados. En la simulación, el criterio alternativo se genera sin sesgo, por diseño. En una aplicación real habría que validar que la rúbrica predice tareas relevantes, se aplica de forma consistente y no reproduce barreras por grupo; el resultado no demuestra que bastaría con eliminar género.
+
+### 9.5 Límites de esta auditoría
+
+- Se informa una semilla y una única partición de 450 personas; no hay intervalos de incertidumbre ni análisis de sensibilidad de las penalizaciones.
+- Las penalizaciones y la señal estructurada son parámetros inventados para la simulación, no estimaciones de una empresa real.
+- El criterio alternativo está libre de sesgo por construcción, una suposición fuerte que debe ponerse a prueba en un estudio real.
+- El umbral de selección fija el 30 % superior. Las métricas pueden cambiar con otro umbral, prevalencia o coste relativo de falsos positivos y falsos negativos.
+- Se comparan género y jornada por separado; no se han estimado resultados interseccionales ni incertidumbre para subgrupos pequeños.
