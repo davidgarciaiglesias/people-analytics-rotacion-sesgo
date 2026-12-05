@@ -61,7 +61,7 @@ flowchart LR
 | Algoritmo de "alto potencial" (AUC frente a las notas) | n/a | 0,70 |
 | Seleccionados que son realmente top (azar ≈ 30 %) | n/a | 52 % |
 
-Los efectos sobre el burnout salen algo más bajos que los programados por la **atenuación debida al error de medida** de los cuestionarios. Estos son los resultados de la versión inicial; la nueva auditoría V2 aparece más abajo. Detalle completo en el [informe](docs/informe).
+Los efectos sobre el burnout salen algo más bajos que los programados por la **atenuación debida al error de medida** de los cuestionarios. Estos son los resultados de la versión inicial; la nueva auditoría V2 aparece más abajo. Detalle completo en el [informe](docs/informe.md).
 
 ## Estructura del repositorio
 
