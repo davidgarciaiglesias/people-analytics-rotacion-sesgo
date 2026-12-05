@@ -1,19 +1,3 @@
-# Rotación y sesgo en People Analytics
-
-**Pregunta del proyecto:** ¿puede un algoritmo de evaluación del rendimiento heredar sesgos de género presentes en las valoraciones de los supervisores, y cómo podemos detectarlo y mitigarlo?
-
-**Marco teórico:** el modelo Demandas-Recursos Laborales (JD-R), que explica cómo las demandas laborales alimentan el burnout y los recursos (autonomía, apoyo) alimentan el engagement, con efectos sobre el rendimiento y la rotación.
-
-**Enfoque:** simulo una empresa ficticia con datos sintéticos, donde yo defino las relaciones "verdaderas" y un sesgo oculto, para comprobar si los análisis lo recuperan.
-
-**Fases:**
-1. Diseño del modelo teórico y de la empresa ficticia
-2. Simulación de datos (escalas tipo Likert, rotación con censura)
-3. Análisis psicométrico, regresión/SEM y supervivencia
-4. Auditoría de sesgos del algoritmo y mitigación
-5. Informe, dashboard y divulgación
-
-*Proyecto en desarrollo.*
 # People analytics en una empresa simulada: modelo JD-R, psicometría y supervivencia
 
 Proyecto de portfolio sobre **people analytics** con datos sintéticos. Simulo una empresa ficticia (*Atlántica Contact*, un centro de atención al cliente con 1.500 empleados seguidos durante 24 meses) a partir de una teoría psicológica real, y compruebo si los análisis habituales en el área recuperan las relaciones que programé.
@@ -66,7 +50,8 @@ Los efectos sobre el burnout salen algo más bajos que los programados por la **
 ## Estructura del repositorio
 
 ```
-src/        simulación y auditoría reproducible (auditoria_v2.py)
+app.py      servidor local de la aplicación visual
+src/        simulación, auditoría y panel visual (auditoria_v2.py, dashboard.html)
 tests/      pruebas de reproducibilidad, separación y métricas
 docs/       diseño del proyecto e informe de resultados
 data/       reservado para datos exportados (la simulación no los publica)
@@ -113,7 +98,19 @@ py -m venv .venv
 python -m pip install -r requirements.txt
 ```
 
-Ejecuta la simulación y la auditoría:
+### Abrir la aplicación visual
+
+Con el entorno virtual activado y desde la carpeta raíz del proyecto, inicia el panel local:
+
+```bash
+python app.py
+```
+
+Abre `http://127.0.0.1:8501` en el navegador. El panel permite cambiar el tamaño de la simulación, la semilla y las dos penalizaciones; muestra la capacidad predictiva y compara las tasas de selección y métricas de equidad de los tres modelos. El servidor escucha solo en el propio equipo y no requiere dependencias adicionales a las de `requirements.txt`. Para cerrarlo, vuelve a la terminal y pulsa `Ctrl+C`.
+
+El panel trabaja con datos sintéticos generados al ejecutar cada auditoría. No carga datos reales ni debe utilizarse para decidir sobre personas empleadas.
+
+También puedes ejecutar la simulación y la auditoría directamente desde la terminal:
 
 ```bash
 python src/auditoria_v2.py
