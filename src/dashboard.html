@@ -35,8 +35,8 @@
     <div class="topline"><span class="dot"></span> Laboratorio de People Analytics</div>
     <header>
       <h1>¿A quién selecciona el algoritmo?</h1>
-      <p class="intro">Experimenta con datos ficticios o carga un CSV depurado de evaluaciones para comparar las notas entre grupos. La auditoría real resume diferencias; no decide sobre personas.</p>
-      <span class="tag">Simulación sintética + auditoría CSV local</span>
+      <p class="intro">Explora una simulación con datos ficticios y prueba el resumen de equidad con un CSV de ejemplo. El panel es educativo y no está validado para analizar evaluaciones laborales reales.</p>
+      <span class="tag">Simulación sintética + prototipo de auditoría CSV</span>
     </header>
 
     <div class="layout">
@@ -93,12 +93,13 @@
     </div>
     <section class="card real-audit" aria-labelledby="realTitle">
       <div class="panel-head"><div>
-        <h2 class="section-title" id="realTitle">Auditar evaluaciones reales</h2>
-        <p class="sub">Carga un CSV depurado para comparar qué porcentaje de cada grupo recibe una nota alta. El archivo se procesa en este equipo y no se guarda.</p>
+        <h2 class="section-title" id="realTitle">Probar auditoría con un CSV</h2>
+        <p class="sub">Carga el ejemplo ficticio para ver cómo se comparan las notas y las métricas entre grupos. Este prototipo exploratorio no está validado para auditar supervisores reales ni para apoyar decisiones laborales.</p>
       </div></div>
-      <div class="callout"><strong>Antes de cargarlo:</strong> quita nombres, correos, números de empleado, comentarios y cualquier dato identificable. La app solo necesita una nota de supervisión y al menos una variable de grupo. Para comparar con rendimiento, añade una medida numérica independiente.</div>
-      <p class="real-help">Formato: una fila por evaluación; <code>nota_supervisor</code> (notas de 1 a 5), <code>genero</code> y/o <code>jornada_reducida</code> (con los grupos escritos en cada fila). Opcional: <code>rendimiento_independiente</code> (más alto = mejor rendimiento). Se necesitan al menos 20 filas. Si revisas a un supervisor concreto, filtra sus evaluaciones antes de cargar el archivo y no incluyas su nombre.</p>
+      <div class="callout"><strong>Para esta demostración usa solo datos ficticios.</strong> El panel no está validado para sacar conclusiones sobre personas, equipos o empresas reales. No cargues información personal ni datos confidenciales.</div>
+      <p class="real-help">Formato de prueba: una fila por evaluación; <code>nota_supervisor</code> (notas de 1 a 5), <code>genero</code> y/o <code>jornada_reducida</code>. Opcional: <code>rendimiento_independiente</code> (más alto = mejor rendimiento). Se necesitan al menos 20 filas.</p>
       <p class="real-help"><a class="template-link" href="/template-real.csv" download>Descargar plantilla CSV</a></p>
+      <p class="real-help"><a class="template-link" href="/demo-real.csv" download>Descargar datos ficticios de prueba</a></p>
       <div class="real-form">
         <div><label for="realFile">Archivo CSV (máximo 5 MB)</label><input id="realFile" type="file" accept=".csv,text/csv"></div>
         <div><label for="ratingThreshold">Nota considerada alta</label><input id="ratingThreshold" type="number" min="1" max="5" step="1" value="4"></div>
@@ -106,7 +107,7 @@
       </div>
       <div class="status" id="realStatus" role="status" aria-live="polite"></div>
       <div class="real-results" id="realResults" hidden></div>
-      <p class="real-note">Sin <code>rendimiento_independiente</code>, el panel solo describe diferencias de notas; no puede confirmar si reflejan sesgo. Si la incluyes, el análisis considera alto rendimiento al 30 % superior de esa medida. Usa datos comparables del mismo periodo y puestos equivalentes.</p>
+      <p class="real-note">Sin <code>rendimiento_independiente</code>, el panel solo describe diferencias de notas. Si la incluyes, el análisis considera alto rendimiento al 30 % superior de esa medida. Las métricas son descriptivas y no prueban que exista sesgo.</p>
     </section>
   </main>
   <script>

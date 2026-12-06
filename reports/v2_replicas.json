@@ -1,0 +1,148 @@
+{
+  "version": "2.0-stage-2",
+  "entorno": {
+    "python": "3.15.2",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "scikit_learn": "1.9.1"
+  },
+  "metodo_particion": "train/test estratificado 70/30 por nota alta del supervisor; se mantiene fijo el mismo conjunto sintético",
+  "configuracion_base": {
+    "n_employees": 1500,
+    "seed": 2026,
+    "penalty_women": 0.3,
+    "penalty_reduced_hours": 0.2,
+    "supervisor_noise_sd": 0.6,
+    "structured_measure_noise_sd": 0.75,
+    "test_size": 0.3,
+    "repeticiones": 200,
+    "semilla_inicial": 2026,
+    "semilla_final": 2225,
+    "conjunto_sintetico_fijo": true
+  },
+  "resumen_por_modelo": {
+    "supervisor_sin_genero": {
+      "auc_rendimiento_real_oculto": {
+        "mediana": 0.727419165196943,
+        "percentil_2_5": 0.6801240446796002,
+        "percentil_97_5": 0.7630587889476779
+      },
+      "razon_seleccion_genero": {
+        "mediana": 0.9156423933209648,
+        "percentil_2_5": 0.7228552501823954,
+        "percentil_97_5": 0.9940384710775415
+      },
+      "diferencia_oportunidad_genero": {
+        "mediana": -0.012018454680844448,
+        "percentil_2_5": -0.14345370370370372,
+        "percentil_97_5": 0.1606414473684211
+      },
+      "razon_seleccion_jornada": {
+        "mediana": 0.4839640255009108,
+        "percentil_2_5": 0.26096077146875785,
+        "percentil_97_5": 0.7695180669455004
+      },
+      "diferencia_oportunidad_jornada": {
+        "mediana": -0.2030511060259344,
+        "percentil_2_5": -0.39492920353982297,
+        "percentil_97_5": 0.0023332404310666497
+      }
+    },
+    "supervisor_con_genero": {
+      "auc_rendimiento_real_oculto": {
+        "mediana": 0.7192004703115814,
+        "percentil_2_5": 0.6725679012345678,
+        "percentil_97_5": 0.7621064079952968
+      },
+      "razon_seleccion_genero": {
+        "mediana": 0.5414431595422979,
+        "percentil_2_5": 0.3779264372490655,
+        "percentil_97_5": 0.7257093081134893
+      },
+      "diferencia_oportunidad_genero": {
+        "mediana": -0.23304322209200304,
+        "percentil_2_5": -0.4034955648926237,
+        "percentil_97_5": -0.0459253736252569
+      },
+      "razon_seleccion_jornada": {
+        "mediana": 0.4758717367210317,
+        "percentil_2_5": 0.2446005230850804,
+        "percentil_97_5": 0.7961480478015763
+      },
+      "diferencia_oportunidad_jornada": {
+        "mediana": -0.20723996723996724,
+        "percentil_2_5": -0.39017105226344356,
+        "percentil_97_5": -0.002637614678899041
+      }
+    },
+    "mitigacion_criterio_estructurado_sin_genero": {
+      "auc_rendimiento_real_oculto": {
+        "mediana": 0.722010582010582,
+        "percentil_2_5": 0.6818553791887125,
+        "percentil_97_5": 0.7601181657848325
+      },
+      "razon_seleccion_genero": {
+        "mediana": 0.9036137621793106,
+        "percentil_2_5": 0.7437801586906776,
+        "percentil_97_5": 0.99699486329926
+      },
+      "diferencia_oportunidad_genero": {
+        "mediana": -0.02583800186741364,
+        "percentil_2_5": -0.158136827961571,
+        "percentil_97_5": 0.15625375444757642
+      },
+      "razon_seleccion_jornada": {
+        "mediana": 0.5491831470473857,
+        "percentil_2_5": 0.27525164873307884,
+        "percentil_97_5": 0.8214400113052899
+      },
+      "diferencia_oportunidad_jornada": {
+        "mediana": -0.18501066856330017,
+        "percentil_2_5": -0.35488789926289926,
+        "percentil_97_5": 0.01823098319261435
+      }
+    }
+  },
+  "diferencias_emparejadas_rubrica_vs_supervisor_sin_genero": {
+    "rubrica_vs_supervisor_sin_genero": {
+      "auc_rendimiento_real_oculto": {
+        "mediana": -0.006807760141093466,
+        "percentil_2_5": -0.029516166960611333,
+        "percentil_97_5": 0.017528512639623756
+      },
+      "magnitud_brecha_oportunidad_genero": {
+        "mediana": 0.0,
+        "percentil_2_5": -0.07911627474468998,
+        "percentil_97_5": 0.10906623836951705,
+        "proporcion_replicas_con_brecha_menor": 0.47
+      },
+      "magnitud_brecha_oportunidad_jornada": {
+        "mediana": -0.016210778390731678,
+        "percentil_2_5": -0.15163902154033734,
+        "percentil_97_5": 0.11657954545454553,
+        "proporcion_replicas_con_brecha_menor": 0.57
+      }
+    },
+    "rubrica_vs_supervisor_con_genero": {
+      "auc_rendimiento_real_oculto": {
+        "mediana": 0.0017166372721929557,
+        "percentil_2_5": -0.02893121693121688,
+        "percentil_97_5": 0.03251028806584368
+      },
+      "magnitud_brecha_oportunidad_genero": {
+        "mediana": -0.17168381480184605,
+        "percentil_2_5": -0.33133262997781293,
+        "percentil_97_5": 0.09196417172938433,
+        "proporcion_replicas_con_brecha_menor": 0.935
+      },
+      "magnitud_brecha_oportunidad_jornada": {
+        "mediana": -0.019509393748250642,
+        "percentil_2_5": -0.1711683567680351,
+        "percentil_97_5": 0.1066919969218932,
+        "proporcion_replicas_con_brecha_menor": 0.61
+      }
+    }
+  },
+  "interpretacion_intervalos": "Los percentiles 2,5 y 97,5 describen variación entre particiones estratificadas del mismo conjunto sintético; no son intervalos de confianza de una población real ni incorporan variación entre conjuntos sintéticos.",
+  "limite_mitigacion": "La rúbrica es una señal sintética generada desde el rendimiento real sin penalización de grupo. La comparación prueba una condición idealizada, no la eficacia de una rúbrica aplicada en una organización."
+}

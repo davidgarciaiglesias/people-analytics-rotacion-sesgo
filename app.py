@@ -28,9 +28,13 @@ class DashboardHandler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:  # noqa: N802
         path = urlparse(self.path).path
-        if path == "/template-real.csv":
-            template = (ROOT / "data" / "plantilla_auditoria_real.csv").read_bytes()
-            self._send(200, template, "text/csv; charset=utf-8")
+        downloads = {
+            "/template-real.csv": ROOT / "data" / "plantilla_auditoria_real.csv",
+            "/demo-real.csv": ROOT / "data" / "demo_evaluaciones_ficticias.csv",
+        }
+        if path in downloads:
+            content = downloads[path].read_bytes()
+            self._send(200, content, "text/csv; charset=utf-8")
             return
         if path not in ("/", "/index.html"):
             self._send(404, b"No encontrado", "text/plain; charset=utf-8")

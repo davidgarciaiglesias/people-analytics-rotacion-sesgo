@@ -21,6 +21,7 @@ Seguimos a la plantilla durante 24 meses.
 - El género NO influye en el rendimiento real
 - Pero los jefes puntúan algo peor a las mujeres
 - También puntúan algo peor a quien tiene jornada reducida (y hay más mujeres con jornada reducida, así que el sesgo se cuela por ahí)
+- Las penalizaciones son parámetros hipotéticos de la simulación, no estimaciones de evaluaciones reales.
 
 ## Qué quiero descubrir con los análisis
 1. Que las reglas verdaderas se pueden recuperar con los datos
@@ -157,4 +158,4 @@ El algoritmo está limitado por la calidad de la información que recibe: las no
 
 ## 8. Reproducibilidad
 
-Código en [`src/atlantica_contact_completo.py`](../src/atlantica_contact_completo.py). Semilla fija (2026). Dependencias en `requirements.txt`.
+Los resultados históricos descritos arriba no se pueden reproducir desde la versión actual: el script completo de V1 no está incluido. `src/01_simulador.ipynb` es un cuaderno introductorio, no sustituye ese script. La auditoría V2 sí se reproduce con `python src/auditoria_v2.py`; el resumen de 200 particiones del mismo conjunto se regenera con `python -m src.replicas_v2 --repetitions 200`. Las dependencias disponibles para V2 están en `requirements.txt`.

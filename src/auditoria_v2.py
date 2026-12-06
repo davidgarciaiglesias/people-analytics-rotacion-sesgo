@@ -221,14 +221,19 @@ def _audit_one_model(name: str, model: Any, visible: pd.DataFrame, hidden: pd.Da
     }
 
 
-def run_audit(config: SimulationConfig = SimulationConfig()) -> dict[str, Any]:
-    visible, hidden = simulate_data(config)
+def run_audit(
+    config: SimulationConfig = SimulationConfig(), *, split_seed: int | None = None,
+    dataset: tuple[pd.DataFrame, pd.DataFrame] | None = None,
+) -> dict[str, Any]:
+    """Audita una simulación; ``dataset`` permite repetir particiones del mismo conjunto."""
+    visible, hidden = simulate_data(config) if dataset is None else dataset
     # El objetivo supervisor es la categoría 4 o 5; el criterio alternativo
     # se etiqueta desde el conjunto de entrenamiento para evitar fuga del test.
     y_supervisor = (visible["evaluacion_1_5"] >= 4).astype(int).to_numpy()
     all_ids = visible["id"].to_numpy()
     train_ids, test_ids = train_test_split(
-        all_ids, test_size=config.test_size, random_state=config.seed,
+        all_ids, test_size=config.test_size,
+        random_state=config.seed if split_seed is None else split_seed,
         stratify=y_supervisor,
     )
     visible_by_id = visible.set_index("id")
@@ -250,8 +255,9 @@ def run_audit(config: SimulationConfig = SimulationConfig()) -> dict[str, Any]:
                          visible, hidden, train_ids, test_ids, "target_estructurado"),
     ]
     return {
-        "version": "2.0-stage-1",
+        "version": "2.0-stage-2",
         "configuracion": asdict(config),
+        "semilla_particion": config.seed if split_seed is None else split_seed,
         "n_visible": int(len(visible)),
         "n_oculta": int(len(hidden)),
         "n_train": int(len(train_ids)),

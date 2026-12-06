@@ -3,3 +3,7 @@ __pycache__/
 .venv/
 .venv-*/
 .DS_Store
+
+# Archivos de evaluaciones reales locales: conservar solo el marcador de carpeta.
+/data/real/*
+!/data/real/.gitkeep

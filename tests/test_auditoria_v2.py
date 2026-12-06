@@ -5,6 +5,7 @@ import numpy as np
 import pandas as pd
 
 from src.auditoria_v2 import SimulationConfig, _group_rates, run_audit, simulate_data
+from src.replicas_v2 import run_repeated_audit
 
 
 class SimulationTests(unittest.TestCase):
@@ -93,6 +94,22 @@ class SimulationTests(unittest.TestCase):
         self.assertEqual(metrics["equal_opportunity_difference"], 0.5)
         self.assertEqual(metrics["false_positive_rate_difference"], 0.0)
         self.assertEqual(metrics["equalized_odds_difference"], 0.5)
+
+    def test_repeated_partitions_are_reproducible_and_return_percentile_ranges(self):
+        config = SimulationConfig(n_employees=300, seed=18)
+        first = run_repeated_audit(config, repetitions=3)
+        second = run_repeated_audit(config, repetitions=3)
+        self.assertEqual(first, second)
+        self.assertEqual(first["configuracion_base"]["repeticiones"], 3)
+        stats = first["resumen_por_modelo"]["supervisor_sin_genero"]["razon_seleccion_genero"]
+        self.assertLessEqual(stats["percentil_2_5"], stats["mediana"])
+        self.assertLessEqual(stats["mediana"], stats["percentil_97_5"])
+        self.assertIn("no son intervalos de confianza", first["interpretacion_intervalos"])
+        self.assertTrue(first["configuracion_base"]["conjunto_sintetico_fijo"])
+
+    def test_repeated_audit_requires_at_least_two_repetitions(self):
+        with self.assertRaisesRegex(ValueError, "al menos 2"):
+            run_repeated_audit(SimulationConfig(n_employees=300), repetitions=1)
 
 
 if __name__ == "__main__":
