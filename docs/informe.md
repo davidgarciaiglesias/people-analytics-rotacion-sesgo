@@ -2,7 +2,7 @@
 
 ## Resumen
 
-Este informe reúne resultados de dos etapas. La V1 simuló una empresa ficticia, *Atlántica Contact*, de 1.500 empleados seguidos durante 24 meses a partir del modelo Demandas-Recursos Laborales (JD-R). Sus resultados históricos describen recuperación de relaciones simuladas, pero el script completo de esa versión ya no está en el repositorio y no se pueden reproducir desde la versión actual. La V2 añade una auditoría de sesgo controlado; sus resultados principales se resumen a partir de 200 particiones estratificadas del mismo conjunto sintético.
+Este informe reúne resultados de dos etapas. La V1 simula una empresa ficticia, *Atlántica Contact*, de 1.500 empleados seguidos durante 24 meses a partir del modelo Demandas-Recursos Laborales (JD-R); el script se incluye en `src/atlantica_contact_completo.py`. La V2 añade una auditoría de sesgo controlado y compara resultados en 300 conjuntos sintéticos nuevos, además de un análisis separado de 200 particiones del mismo conjunto.
 
 ## 1. Pregunta
 
@@ -112,8 +112,7 @@ El algoritmo está limitado por la calidad de la información que recibe: las no
 ## 6. Limitaciones
 
 - **Datos sintéticos.** Todos los parámetros (fuerza de las relaciones, cargas, tasa de rotación) los fijé yo. No proceden de una empresa real ni de metaanálisis.
-- **Resultados históricos no reproducibles.** La V1 usa estadísticas modeladas previamente, pero el script completo no forma parte del repositorio actual; `src/01_simulador.ipynb` solo es un cuaderno introductorio.
-- **Una sola simulación para las cifras V1.** Sus resultados no se deben generalizar a otros conjuntos sintéticos.
+- **Una simulación para las cifras V1.** El script las reproduce con semilla fija; no estiman la variación entre conjuntos sintéticos.
 - **Medición simplificada.** Cargas iguales en todos los ítems, sin errores correlacionados, sin análisis factorial confirmatorio.
 - **Modelo simplificado.** Se omitió el apoyo del supervisor del diseño original; la rotación se modela con riesgo constante en el tiempo.
 - **Algoritmo básico.** Regresión logística sin ajuste de hiperparámetros ni comparación con otros modelos.
@@ -127,7 +126,7 @@ El algoritmo está limitado por la calidad de la información que recibe: las no
 
 ## 8. Reproducibilidad
 
-La simulación de una partición V2 se reproduce desde la raíz con `pip install -r requirements.txt` y `python src/auditoria_v2.py`. Las 200 particiones resumidas aquí se regeneran con `python -m src.replicas_v2 --repetitions 200`. Las pruebas se ejecutan con `python -m unittest discover -s tests -v`. La semilla del conjunto es 2026 y las particiones usan semillas 2026–2225. La verdad oculta se genera por separado y solo se usa tras entrenar y predecir.
+V1 se ejecuta desde la raíz con `python src/atlantica_contact_completo.py`. V2 con una partición se ejecuta con `python src/auditoria_v2.py`. Las 300 réplicas con nuevos conjuntos y cortes se regeneran con `python -m src.replicas_v2 --repetitions 300 --vary-dataset --output reports/v2_monte_carlo.json --figure reports/v2_monte_carlo.svg`. Para repetir 200 particiones del mismo conjunto, usa `python -m src.replicas_v2 --repetitions 200`. Las pruebas se ejecutan con `python -m unittest discover -s tests -v`. La verdad oculta se genera por separado y solo se usa para evaluar después de predecir.
 
 ## 9. Versión 2.0: sesgo en las evaluaciones y auditoría de equidad
 
@@ -137,7 +136,7 @@ La simulación conserva las relaciones del modelo JD-R e introduce dos penalizac
 
 El conjunto visible contiene variables demográficas, ítems de escalas, notas y un criterio estructurado simulado. La tabla oculta contiene variables latentes y rendimiento real. Los modelos solo reciben datos visibles; la verdad oculta se usa después de predecir para evaluar el resultado. Se comparan tres regresiones logísticas: (1) notas del supervisor sin género entre los predictores, (2) las mismas notas con género y (3) una rúbrica simulada sin penalización de grupo, también sin género como predictor. En cada partición se selecciona el 30 % superior.
 
-Para medir cuánto cambia el resultado según el corte entrenamiento/evaluación, se generó **un conjunto fijo de 1.500 casos** con semilla `2026` y se repitió 200 veces una partición estratificada 70/30 con semillas `2026`–`2225`. Cada partición contiene 450 casos de evaluación. Estos percentiles describen variación entre particiones de este conjunto particular; no incluyen variación entre nuevas empresas simuladas ni equivalen a intervalos de confianza para una población real.
+Se hacen dos análisis complementarios. El principal genera **300 empresas sintéticas nuevas**, cada una con 1.500 casos, semilla de datos `2026`–`2325` y una partición estratificada 70/30. Cada evaluación contiene 450 casos. Además, se repiten 200 particiones de una misma empresa fija (semilla `2026`) para aislar cuánto cambia el resultado por el corte entrenamiento/evaluación. Ninguno de los dos análisis equivale a una muestra de empresas reales.
 
 ### 9.2 Definiciones de las métricas
 
@@ -147,7 +146,23 @@ Para medir cuánto cambia el resultado según el corte entrenamiento/evaluación
 - **Odds igualadas:** mayor diferencia absoluta entre las tasas de verdaderos positivos y falsos positivos.
 - **AUC frente al rendimiento real oculto:** capacidad de ordenar por encima a quienes están en el 30 % superior del rendimiento simulado. No es una métrica de equidad.
 
-### 9.3 Resultados entre 200 particiones
+### 9.3 Resultados entre 300 empresas sintéticas
+
+La tabla muestra la mediana [percentiles 2,5–97,5] entre empresas generadas de nuevo. Los percentiles resumen la variación del simulador; **no** son intervalos de confianza para una población real.
+
+| Modelo | AUC rendimiento oculto | Razón selección género | Oportunidad mujeres − hombres | Razón selección jornada | Oportunidad reducida − completa |
+|---|---:|---:|---:|---:|---:|
+| Supervisor, sin género | 0,715 [0,652–0,766] | 0,889 [0,689–0,994] | −0,040 [−0,196–0,139] | 0,499 [0,174–0,933] | −0,231 [−0,457–0,099] |
+| Supervisor, con género | 0,708 [0,644–0,758] | 0,532 [0,301–0,796] | −0,245 [−0,447–−0,050] | 0,506 [0,178–0,967] | −0,224 [−0,457–0,092] |
+| Rúbrica simulada, sin género | 0,716 [0,652–0,767] | 0,902 [0,709–0,994] | −0,002 [−0,155–0,165] | 0,812 [0,506–0,990] | 0,000 [−0,257–0,278] |
+
+![Medianas e intervalos de las razones de selección entre 300 empresas simuladas](../reports/v2_monte_carlo.svg)
+
+Para jornada reducida, la diferencia mediana de oportunidad pasa de −0,231 con las notas del supervisor sin género a aproximadamente 0 con la rúbrica simulada. La diferencia **con signo** (jornada reducida menos completa) fue más favorable con rúbrica en el 95,7 % de pares de réplicas: la diferencia con rúbrica era numéricamente mayor. Esto no significa siempre que la brecha fuese menor: al comparar el **valor absoluto** de la diferencia, la brecha fue menor con la rúbrica en el 78 % de las réplicas. Las tasas varían bastante entre empresas simuladas y los intervalos incluyen resultados desfavorables; la proporción favorable no elimina esa incertidumbre.
+
+La rúbrica se genera desde el rendimiento real sin penalizaciones de grupo. Por tanto, su mejor resultado para jornada reducida es una consecuencia esperable de la construcción del ejemplo, no una prueba de que una rúbrica real mitigaría sesgo.
+
+### 9.4 Sensibilidad entre 200 particiones de una empresa fija
 
 La tabla muestra la mediana [percentiles 2,5–97,5]. Las diferencias de oportunidad mantienen su dirección: un valor negativo indica una tasa menor para mujeres o para jornada reducida, según la columna.
 
@@ -157,19 +172,19 @@ La tabla muestra la mediana [percentiles 2,5–97,5]. Las diferencias de oportun
 | Supervisor, con género | 0,719 [0,673–0,762] | 0,541 [0,378–0,726] | −0,233 [−0,403–−0,046] | 0,476 [0,245–0,796] | −0,207 [−0,390–−0,003] |
 | Rúbrica simulada, sin género | 0,722 [0,682–0,760] | 0,904 [0,744–0,997] | −0,026 [−0,158–0,156] | 0,549 [0,275–0,821] | −0,185 [−0,355–0,018] |
 
-![Medianas e intervalos de las razones de selección entre 200 particiones](../reports/v2_seleccion_intervalos.svg)
+![Medianas e intervalos de las razones de selección entre 200 particiones de una empresa fija](../reports/v2_seleccion_intervalos.svg)
 
-El modelo con género muestra una brecha de oportunidad de género negativa en las 200 particiones resumidas por su intervalo central. Sin género, ese intervalo incluye cero, aunque sigue apareciendo una diferencia asociada a jornada reducida. Al comparar rúbrica y modelo sin género en cada misma partición, la magnitud de la brecha de oportunidad fue menor con la rúbrica en el 47 % de particiones para género y el 57 % para jornada. La diferencia mediana entre ambos fue prácticamente cero para género y −0,016 para jornada; los intervalos incluyen mejoras y empeoramientos. **No se sostiene una conclusión estable de que la rúbrica mejore al modelo sin género.**
+Sin género, el intervalo de la brecha de oportunidad de género incluye cero; con género, el intervalo es negativo. Para jornada reducida aparece una brecha negativa en los modelos basados en las notas. Al comparar rúbrica y modelo sin género en cada misma partición, el valor absoluto de la brecha fue menor con rúbrica en el 47 % de particiones para género y el 57 % para jornada. La diferencia mediana de brecha con signo fue prácticamente cero para género y −0,016 para jornada; los intervalos incluyen mejoras y empeoramientos. **Con esta empresa fija no se observa una mejora consistente.**
 
 Frente al modelo con género, la rúbrica tuvo una brecha de oportunidad de género menor en el 93,5 % de particiones; sin embargo, el intervalo de la diferencia emparejada todavía incluye cero. Esta comparación tampoco valida una rúbrica real.
 
-### 9.4 Qué representa la “mitigación”
+### 9.5 Qué representa la “mitigación”
 
 El criterio de rúbrica se genera como rendimiento real más ruido independiente, sin penalización por género ni jornada. Por tanto, está libre de esas penalizaciones **por construcción**. Entrenar con esa señal prueba la mecánica de una alternativa idealizada, no la eficacia de una intervención en una empresa. Para evaluar una rúbrica real habría que comprobar que sus criterios representan tareas relevantes, que se aplican de manera consistente y que no introducen otras barreras.
 
-### 9.5 Límites de esta auditoría
+### 9.6 Límites de esta auditoría
 
-- La variabilidad calculada corresponde a 200 particiones de un conjunto sintético fijo. Hace falta repetir también con nuevos conjuntos y variar tamaños de penalización, ruido, prevalencia y umbral.
+- Las 300 réplicas varían el conjunto sintético, pero usan una misma configuración del generador. Hace falta variar tamaños de penalización, ruido, prevalencia y umbral.
 - Las penalizaciones `0,30` y `0,20` son parámetros arbitrarios para el experimento; no estiman un efecto medio en evaluaciones de empresas reales. Un metaanálisis de estudios de campo encontró poca evidencia de un sesgo global en comparaciones controladas, aunque halló efectos en contextos y medidas específicos; por eso aquí no se presenta la penalización como una regla empírica ([Swim y Jacobs, 2000](https://doi.org/10.1111/j.1559-1816.2000.tb02432.x)).
 - La rúbrica no es una mitigación validada; su ventaja está impuesta por cómo se genera.
 - El análisis no controla puesto, tareas, experiencia ni supervisor, y no incluye intervalos de inferencia para datos observados. Las tasas describen la simulación y no demuestran intención o causalidad.

@@ -7,3 +7,4 @@ __pycache__/
 # Archivos de evaluaciones reales locales: conservar solo el marcador de carpeta.
 /data/real/*
 !/data/real/.gitkeep
+/data/v1/*.csv

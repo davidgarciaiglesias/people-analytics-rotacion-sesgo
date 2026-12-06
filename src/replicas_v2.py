@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import platform
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -62,19 +63,22 @@ def _summarize(values: list[float]) -> dict[str, float]:
 
 def run_repeated_audit(
     config: SimulationConfig = SimulationConfig(), repetitions: int = 200,
+    vary_dataset: bool = False,
 ) -> dict[str, Any]:
-    """Resume métricas de particiones estratificadas del mismo conjunto sintético."""
+    """Resume particiones repetidas, con conjunto fijo o nuevos datos por réplica."""
     if repetitions < 2:
         raise ValueError("repetitions debe ser al menos 2")
 
     values: dict[str, dict[str, list[float]]] = {
         model: {metric: [] for metric in METRIC_KEYS} for model in MODEL_NAMES
     }
-    dataset = simulate_data(config)
     for offset in range(repetitions):
+        replicate_config = replace(config, seed=config.seed + offset) if vary_dataset else config
+        dataset = simulate_data(replicate_config)
+        split_seed = (config.seed + repetitions + offset) if vary_dataset else (config.seed + offset)
         result = run_audit(
-            config,
-            split_seed=config.seed + offset,
+            replicate_config,
+            split_seed=split_seed,
             dataset=dataset,
         )
         for model_result in result["modelos"]:
@@ -113,6 +117,9 @@ def run_repeated_audit(
                 comparisons[comparison_name][label]["proporcion_replicas_con_brecha_menor"] = float(
                     np.mean(np.asarray(deltas) < 0)
                 )
+                comparisons[comparison_name][label]["proporcion_replicas_con_diferencia_mas_favorable"] = float(
+                    np.mean(np.asarray(candidate_values) > np.asarray(baseline_values))
+                )
 
     return {
         "version": "2.0-stage-2",
@@ -124,21 +131,29 @@ def run_repeated_audit(
         },
         "metodo_particion": (
             "train/test estratificado 70/30 por nota alta del supervisor; "
-            "se mantiene fijo el mismo conjunto sintético"
+            + ("se genera un conjunto sintético nuevo en cada réplica"
+               if vary_dataset else
+               "se mantiene fijo el mismo conjunto sintético")
         ),
         "configuracion_base": {
             **config.__dict__,
             "repeticiones": repetitions,
-            "semilla_inicial": config.seed,
-            "semilla_final": config.seed + repetitions - 1,
-            "conjunto_sintetico_fijo": True,
+            "modo": "nuevos_datos_por_repeticion" if vary_dataset else "conjunto_fijo_particiones_repetidas",
+            "semilla_datos_inicial": config.seed,
+            "semilla_datos_final": config.seed + repetitions - 1 if vary_dataset else config.seed,
+            "semilla_particion_inicial": config.seed + repetitions if vary_dataset else config.seed,
+            "semilla_particion_final": config.seed + 2 * repetitions - 1 if vary_dataset else config.seed + repetitions - 1,
+            "conjunto_sintetico_fijo": not vary_dataset,
         },
         "resumen_por_modelo": summaries,
         "diferencias_emparejadas_rubrica_vs_supervisor_sin_genero": comparisons,
         "interpretacion_intervalos": (
-            "Los percentiles 2,5 y 97,5 describen variación entre particiones estratificadas "
-            "del mismo conjunto sintético; no son intervalos de confianza de una población real "
-            "ni incorporan variación entre conjuntos sintéticos."
+            "Los percentiles 2,5 y 97,5 resumen la distribución de las métricas entre réplicas. "
+            + ("Cada réplica genera un nuevo conjunto sintético y una partición distinta; "
+               "no son intervalos de confianza para una población real."
+               if vary_dataset else
+               "Se mantiene un conjunto sintético fijo y cambia la partición; no son intervalos "
+               "de confianza para una población real ni incorporan variación entre conjuntos.")
         ),
         "limite_mitigacion": (
             "La rúbrica es una señal sintética generada desde el rendimiento real sin "
@@ -166,14 +181,19 @@ def write_selection_ratio_svg(summary: dict[str, Any], path: Path) -> None:
     top = 140
     panel_height = 175
     colors = ("#3567a8", "#ca6a48", "#39846f")
+    n_repetitions = summary["configuracion_base"]["repeticiones"]
+    repetition_label = (
+        "réplicas con datos nuevos" if not summary["configuracion_base"]["conjunto_sintetico_fijo"]
+        else "particiones del mismo conjunto"
+    )
     elements = [
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" role="img" aria-labelledby="title desc">',
-        f'<title id="title">Razón de selección en {summary["configuracion_base"]["repeticiones"]} particiones</title>',
+        f'<title id="title">Razón de selección en {n_repetitions} {repetition_label}</title>',
         '<desc id="desc">Medianas e intervalos del percentil 2,5 al 97,5 para tres modelos; la línea vertical en uno representa tasas iguales.</desc>',
         '<rect width="100%" height="100%" fill="#ffffff"/>',
         '<style>text{font-family:Arial,sans-serif;fill:#25324a}.title{font-size:23px;font-weight:700}.subtitle{font-size:14px;fill:#53627b}.label{font-size:14px}.tick{font-size:12px;fill:#68758a}.panel{font-size:17px;font-weight:700}</style>',
         '<text x="52" y="42" class="title">Razón de selección entre grupos</text>',
-        f'<text x="52" y="68" class="subtitle">Mediana e intervalo percentil 2,5–97,5 · {summary["configuracion_base"]["repeticiones"]} particiones del mismo conjunto</text>',
+        f'<text x="52" y="68" class="subtitle">Mediana e intervalo percentil 2,5–97,5 · {n_repetitions} {repetition_label}</text>',
     ]
     for panel_index, (metric, panel_title) in enumerate(panels):
         panel_top = top + panel_index * panel_height
@@ -207,6 +227,7 @@ def write_selection_ratio_svg(summary: dict[str, Any], path: Path) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Resume la auditoría V2 entre múltiples particiones")
     parser.add_argument("--repetitions", type=int, default=200)
+    parser.add_argument("--vary-dataset", action="store_true", help="Genera una empresa sintética nueva en cada réplica")
     parser.add_argument("--seed", type=int, default=2026)
     parser.add_argument("--n-employees", type=int, default=1500)
     parser.add_argument("--output", type=Path, default=Path("reports/v2_replicas.json"))
@@ -215,6 +236,7 @@ def main() -> None:
     result = run_repeated_audit(
         SimulationConfig(n_employees=args.n_employees, seed=args.seed),
         repetitions=args.repetitions,
+        vary_dataset=args.vary_dataset,
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

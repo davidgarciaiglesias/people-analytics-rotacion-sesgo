@@ -45,137 +45,76 @@ flowchart LR
 | Algoritmo de "alto potencial" (AUC frente a las notas) | n/a | 0,70 |
 | Seleccionados que son realmente top (azar ≈ 30 %) | n/a | 52 % |
 
-Los efectos sobre el burnout salen algo más bajos que los programados por la **atenuación debida al error de medida** de los cuestionarios. Son resultados históricos de V1: el script completo que los produjo ya no está en este repositorio y el cuaderno actual es introductorio, así que **no se pueden reproducir desde esta versión**. El [informe](docs/informe.md) conserva el detalle y esta limitación.
+Los efectos sobre el burnout salen algo más bajos que los programados por la **atenuación debida al error de medida**. El script reproducible de V1 es [`src/atlantica_contact_completo.py`](src/atlantica_contact_completo.py); sus dependencias están en `requirements.txt`.
 
 ## Estructura del repositorio
 
 ```
 app.py      servidor local de la aplicación visual
-src/        simulación V2, análisis de réplicas, auditoría CSV, panel y cuaderno introductorio
+src/        simulación V1 y V2, análisis de réplicas, auditoría CSV y panel
 tests/      pruebas de reproducibilidad, separación y métricas
-docs/       diseño del proyecto e informe de resultados
+docs/       diseño, informe y guía detallada de la aplicación local
 data/       plantilla CSV vacía y ejemplo ficticio para probar la auditoría
-reports/    resumen reproducible de 200 particiones y figura SVG
+reports/    resúmenes de 300 empresas simuladas y 200 particiones fijas, con figuras SVG
 ```
 
 ## Versión 2.0: auditoría simulada de sesgo
 
 El simulador controla por separado la penalización directa a mujeres (`0,30`) y la asociada a jornada reducida (`0,20`). El rendimiento real no depende del género ni de la jornada. Se comparan modelos logísticos entrenados para detectar las valoraciones altas del supervisor, con y sin género, y un escenario hipotético que sustituye la nota por una rúbrica estructurada simulada.
 
-Para no depender de una sola partición, se generó una empresa sintética con semilla `2026` y se repitió 200 veces la partición estratificada 70/30, manteniendo fijos los mismos datos y cambiando las semillas de partición (`2026`–`2225`). Los intervalos muestran los percentiles 2,5–97,5 entre particiones; **no son intervalos de confianza para una empresa** ni incluyen variación entre conjuntos sintéticos. Cada prueba evalúa 450 personas y selecciona el 30 % con mayor puntuación. La referencia de rendimiento es el 30 % superior de la variable real **oculta**, que nunca se usa para entrenar:
+Se generaron 300 empresas sintéticas nuevas (semillas `2026`–`2325`), con una partición estratificada 70/30 por réplica. La tabla muestra medianas [percentiles 2,5–97,5] entre réplicas; estos rangos describen la variación del simulador, no son intervalos de confianza para empresas reales. Cada réplica evalúa 450 personas y compara selecciones con el 30 % superior del rendimiento real **oculto**, que nunca se usa para entrenar:
 
-| Modelo | AUC frente al rendimiento real oculto | Razón de selección (género) | Igualdad de oportunidad (mujeres − hombres) | Razón de selección (jornada) | Igualdad de oportunidad (reducida − completa) |
+| Modelo | AUC rendimiento oculto | Razón selección género | Oportunidad mujeres − hombres | Razón selección jornada | Oportunidad reducida − completa |
 |---|---:|---:|---:|---:|---:|
-| Nota del supervisor, sin género | 0,727 [0,680–0,763] | 0,916 [0,723–0,994] | −0,012 [−0,143–0,161] | 0,484 [0,261–0,770] | −0,203 [−0,395–0,002] |
-| Nota del supervisor, con género | 0,719 [0,673–0,762] | 0,541 [0,378–0,726] | −0,233 [−0,403–−0,046] | 0,476 [0,245–0,796] | −0,207 [−0,390–−0,003] |
-| Rúbrica simulada, sin género | 0,722 [0,682–0,760] | 0,904 [0,744–0,997] | −0,026 [−0,158–0,156] | 0,549 [0,275–0,821] | −0,185 [−0,355–0,018] |
+| Notas, sin género | 0,715 [0,652–0,766] | 0,889 [0,689–0,994] | −0,040 [−0,196–0,139] | 0,499 [0,174–0,933] | −0,231 [−0,457–0,099] |
+| Notas, con género | 0,708 [0,644–0,758] | 0,532 [0,301–0,796] | −0,245 [−0,447–−0,050] | 0,506 [0,178–0,967] | −0,224 [−0,457–0,092] |
+| Rúbrica simulada | 0,716 [0,652–0,767] | 0,902 [0,709–0,994] | −0,002 [−0,155–0,165] | 0,812 [0,506–0,990] | 0,000 [−0,257–0,278] |
 
-Valores como mediana [percentiles 2,5–97,5]. La razón de selección es la tasa menor dividida por la mayor; 1 significa tasas iguales. La igualdad de oportunidad es la diferencia de selección entre quienes pertenecen al grupo de alto rendimiento oculto. Las diferencias incluyen el cero cuando su signo varía entre particiones. La figura resume las razones de selección:
+La razón de selección es la tasa menor dividida por la mayor; 1 significa tasas iguales. La oportunidad se expresa como diferencia con signo entre grupos de alto rendimiento oculto. La figura muestra las medianas y los percentiles:
 
-![Medianas e intervalos de las razones de selección entre 200 particiones](reports/v2_seleccion_intervalos.svg)
+![Medianas e intervalos de las razones de selección en 300 empresas simuladas](reports/v2_monte_carlo.svg)
 
-En estas particiones, el modelo entrenado con notas y género muestra una brecha de oportunidad de género negativa en todo el intervalo resumido. Al quitar el género, el intervalo incluye cero, pero persiste una diferencia asociada a jornada reducida. La rúbrica simulada da un resultado parecido al modelo sin género: al compararlos por semilla, su brecha de oportunidad fue menor en el 47 % de las particiones para género y en el 57 % para jornada. No hay evidencia estable de que supere al modelo sin género en este experimento.
+Con datos nuevos en cada réplica, la diferencia de oportunidad por jornada reducida pasa de −0,231 con notas sin género a aproximadamente 0 con la rúbrica simulada. La diferencia fue más favorable para jornada reducida en el **95,7 %** de réplicas. Esta cifra compara el signo (jornada reducida menos completa): la diferencia con rúbrica fue mayor que la diferencia con notas.
 
-La comparación con la rúbrica es circular por diseño: su puntuación se genera directamente desde el rendimiento real oculto, con ruido pero sin penalización de grupo. Es un escenario idealizado para ilustrar qué ocurriría bajo esa condición; **no demuestra que una rúbrica real reduzca el sesgo**. Las penalizaciones de `0,30` y `0,20` son parámetros inventados para explorar una situación visible, no efectos estimados en empresas ni en estudios de campo.
+La definición estricta de **brecha menor en valor absoluto** da otro porcentaje: la magnitud de la diferencia fue menor con la rúbrica en el **78 %** de réplicas. La rúbrica se genera a partir del rendimiento real sin penalización, por construcción; el resultado prueba ese escenario idealizado, no que una rúbrica real reduzca el sesgo. Las penalizaciones `0,30` y `0,20` son parámetros del experimento, no estimaciones de empresas reales. La sensibilidad del conjunto fijo de 200 particiones está en [`reports/v2_replicas.json`](reports/v2_replicas.json).
 
-## Descargar y ejecutar el algoritmo
+## Ejecutar y reproducir
 
-El algoritmo de auditoría está en `src/auditoria_v2.py`. Para obtenerlo, en esta página de GitHub pulsa **Code → Download ZIP** y descomprime el archivo, o clona el repositorio:
-
-```bash
-git clone https://github.com/davidgarciaiglesias/people-analytics-rotacion-sesgo.git
-cd people-analytics-rotacion-sesgo
-```
-
-Necesitas Python 3.10 o posterior. Desde la carpeta raíz del proyecto, crea un entorno e instala las dependencias. En macOS o Linux:
+Requiere Python 3.10 o posterior. Desde la raíz de un clon limpio:
 
 ```bash
 python3 -m venv .venv
-source .venv/bin/activate
+source .venv/bin/activate  # Windows: .venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
-```
 
-En Windows PowerShell:
-
-```powershell
-py -m venv .venv
-.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-```
-
-### Abrir la aplicación visual
-
-Con el entorno virtual activado y desde la carpeta raíz del proyecto, inicia el panel local:
-
-```bash
-python app.py
-```
-
-Abre `http://127.0.0.1:8501` en el navegador. La sección de simulación permite cambiar el tamaño, la semilla y las penalizaciones. Más abajo está la auditoría de CSV local. El servidor escucha solo en el propio equipo y no requiere dependencias adicionales a las de `requirements.txt`. Para cerrarlo, vuelve a la terminal y pulsa `Ctrl+C`.
-
-### Auditar un CSV de evaluaciones
-
-La aplicación incluye un **prototipo exploratorio** para cargar un CSV depurado desde el panel. El archivo se procesa en memoria en el propio equipo y no se guarda. La aplicación devuelve únicamente métricas agregadas; no muestra filas individuales. El tamaño máximo es 5 MB y se requieren al menos 20 filas. El ejemplo publicado es ficticio; esta función no está validada para valorar supervisores reales ni para tomar decisiones laborales.
-
-Usa la [plantilla CSV](data/plantilla_auditoria_real.csv) o prepara un archivo con estos encabezados:
-
-| Columna | Requisito | Uso |
-|---|---|---|
-| `nota_supervisor` | Obligatoria; número de 1 a 5 | La app considera “nota alta” la nota igual o superior al umbral elegido (por defecto, 4). |
-| `genero` | Opcional; al menos dos categorías | Compara los porcentajes de nota alta entre categorías. |
-| `jornada_reducida` | Opcional; al menos dos categorías | Compara los porcentajes de nota alta entre categorías. |
-| `rendimiento_independiente` | Opcional; número donde más alto significa mejor rendimiento | Usa el 30 % superior como referencia de alto rendimiento y calcula AUC, igualdad de oportunidad y odds igualadas. |
-
-Para probar la carga, usa [120 evaluaciones completamente ficticias](data/demo_evaluaciones_ficticias.csv). No son datos de ninguna empresa ni de personas reales; incluyen diferencias creadas a propósito para que el panel muestre cómo cambian las métricas. `data/real/` está reservado a archivos locales y Git ignora su contenido; esa carpeta no debe incluir datos personales en commits.
-
-Incluye al menos una de las columnas de grupo (`genero` o `jornada_reducida`). Puedes usar nombres de categoría como `mujer` y `hombre`, o `sí` y `no`; la app compara las categorías presentes. El ejemplo usa una fila por evaluación. Si hay menos de 20 personas en una categoría, el panel lo advertirá y sus porcentajes pueden ser inestables.
-
-Antes de cargar datos, elimina nombres, correos, números de empleado, comentarios y cualquier otra información identificable; conserva solo las columnas necesarias. Usa únicamente datos que tengas autorización para analizar. Si no incluyes `rendimiento_independiente`, la app solo describe diferencias entre notas: **no puede determinar si reflejan sesgo**. Con esa columna, considera como “alto rendimiento” a quienes están en el percentil 70 o superior de la medida; los empates en el corte pueden hacer que el grupo incluya más del 30 %. Incluso con esa referencia, una diferencia es una señal para investigar, no una prueba automática de discriminación ni una conclusión sobre un supervisor individual.
-
-Este modo no entrena un modelo predictivo ni recomienda decisiones de contratación, promoción o desempeño. Audita diferencias agregadas. Para un trabajo académico público, usa el ejemplo sintético. Cualquier uso de datos laborales reales requiere una revisión institucional y organizativa previa, garantías de privacidad y autorización adecuada; no uses el panel para concluir que una persona concreta actuó con sesgo. El CSV se transmite solo al servidor local en `127.0.0.1`; la aplicación no lo guarda, no registra su contenido y no lo envía a Internet.
-
-También puedes ejecutar la simulación y la auditoría directamente desde la terminal:
-
-```bash
+python src/atlantica_contact_completo.py
 python src/auditoria_v2.py
-```
-
-El programa entrena los tres modelos y muestra sus métricas en JSON. Puedes variar las penalizaciones, por ejemplo:
-
-```bash
-python src/auditoria_v2.py --penalty-women 0.15 --penalty-reduced-hours 0.10
-```
-
-Para verificar la reproducibilidad y las métricas:
-
-```bash
+python -m src.replicas_v2 --repetitions 300 --vary-dataset --output reports/v2_monte_carlo.json --figure reports/v2_monte_carlo.svg
 python -m unittest discover -s tests -v
 ```
 
-Para repetir 200 particiones de la misma empresa sintética y regenerar la tabla y la figura:
+La V1 genera `datos_visibles.csv` y `verdad_oculta.csv` dentro de `data/v1/`; Git ignora esos archivos. El análisis adicional de particiones del mismo conjunto se ejecuta con `python -m src.replicas_v2 --repetitions 200`.
 
-```bash
-python -m src.replicas_v2 --repetitions 200
-```
+## Panel local y CSV
 
-Esto actualiza `reports/v2_replicas.json` y `reports/v2_seleccion_intervalos.svg`. El análisis mantiene fijo el conjunto simulado y cambia la partición estratificada; no estima variación entre empresas o parámetros.
+Ejecuta `python app.py` y abre `http://127.0.0.1:8501`. Prueba la carga con [120 evaluaciones ficticias](data/demo_evaluaciones_ficticias.csv). La [guía del panel y el formato CSV](docs/app_local.md) contiene el resto de instrucciones.
 
-El repositorio contiene código fuente, no un modelo preentrenado. En la simulación, cada ejecución genera datos y vuelve a ajustar los modelos con la semilla configurada. En el modo CSV, la aplicación calcula una auditoría de las notas cargadas, sin entrenar un predictor.
+El [informe técnico](docs/informe.md) describe los métodos, resultados V1 y V2, y limitaciones.
 
 ## Limitaciones
 
-La simulación usa datos **sintéticos** y parámetros definidos para el experimento; no estima cuánto sesgo hay en una empresa real. Las penalizaciones `0,30` y `0,20` son decisiones de diseño sin calibración empírica. Los 200 resultados describen únicamente la estabilidad ante particiones distintas de un conjunto sintético fijo, no la incertidumbre entre poblaciones. La rúbrica comparada se genera sin penalización por construcción; la mejora de una rúbrica aplicada tendría que probarse con criterios laborales válidos, consistentes e independientes. El modo CSV es un prototipo local no validado: aun con una medida independiente de rendimiento, sus resultados son señales descriptivas que requieren revisión contextual y de privacidad. Ninguna función está validada para decisiones de personal.
+La simulación usa datos **sintéticos** y parámetros definidos para el experimento; no estima cuánto sesgo hay en una empresa real. Las penalizaciones `0,30` y `0,20` son decisiones de diseño sin calibración empírica. Las 300 réplicas exploran el comportamiento del generador actual y no cubren todos los escenarios; el análisis de 200 particiones usa un solo conjunto y solo mide sensibilidad al corte entrenamiento/evaluación. La rúbrica comparada se genera sin penalización por construcción; su resultado no demuestra que una rúbrica real reduzca el sesgo. El modo CSV es un prototipo local no validado y ninguna función está validada para decisiones de personal.
 
 ## Próximos pasos
 
-- Repetir el análisis con varios conjuntos sintéticos y tamaños de penalización para estimar sensibilidad a los parámetros.
+- Variar tamaños de penalización, ruido, prevalencia y umbrales para estudiar la sensibilidad de los resultados.
 - Incorporar el apoyo del supervisor y un análisis factorial confirmatorio de las escalas.
 - Repetir las auditorías con distintos periodos, definiciones de “nota alta” y medidas de rendimiento independientes.
 - Ampliar el análisis para evaluar diferencias entre supervisores, controlando por puesto y periodo.
 
 ## Herramientas
 
-V2 y el panel CSV: Python (NumPy, pandas y scikit-learn; ver `requirements.txt`). La V1 se describe como resultado histórico y no está reproducible con los archivos actuales. El cuaderno `src/01_simulador.ipynb` es una introducción, no el script completo ni una fuente para reproducir los resultados de V1.
+La V1 usa NumPy, pandas, Statsmodels, scikit-learn y Lifelines; V2 usa NumPy, pandas y scikit-learn. Todas las dependencias se instalan con `requirements.txt`.
 
 ## Licencia
 

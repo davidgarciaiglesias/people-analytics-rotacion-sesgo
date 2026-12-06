@@ -3,7 +3,7 @@
   "entorno": {
     "python": "3.15.2",
     "numpy": "2.5.5",
-    "pandas": "3.1.2",
+    "pandas": "2.3.3",
     "scikit_learn": "1.9.1"
   },
   "metodo_particion": "train/test estratificado 70/30 por nota alta del supervisor; se mantiene fijo el mismo conjunto sintético",
@@ -16,8 +16,11 @@
     "structured_measure_noise_sd": 0.75,
     "test_size": 0.3,
     "repeticiones": 200,
-    "semilla_inicial": 2026,
-    "semilla_final": 2225,
+    "modo": "conjunto_fijo_particiones_repetidas",
+    "semilla_datos_inicial": 2026,
+    "semilla_datos_final": 2026,
+    "semilla_particion_inicial": 2026,
+    "semilla_particion_final": 2225,
     "conjunto_sintetico_fijo": true
   },
   "resumen_por_modelo": {
@@ -143,6 +146,6 @@
       }
     }
   },
-  "interpretacion_intervalos": "Los percentiles 2,5 y 97,5 describen variación entre particiones estratificadas del mismo conjunto sintético; no son intervalos de confianza de una población real ni incorporan variación entre conjuntos sintéticos.",
+  "interpretacion_intervalos": "Los percentiles 2,5 y 97,5 resumen la distribución de las métricas entre réplicas. Se mantiene un conjunto sintético fijo y cambia la partición; no son intervalos de confianza para una población real ni incorporan variación entre conjuntos.",
   "limite_mitigacion": "La rúbrica es una señal sintética generada desde el rendimiento real sin penalización de grupo. La comparación prueba una condición idealizada, no la eficacia de una rúbrica aplicada en una organización."
 }

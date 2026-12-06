@@ -111,6 +111,18 @@ class SimulationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "al menos 2"):
             run_repeated_audit(SimulationConfig(n_employees=300), repetitions=1)
 
+    def test_repeated_audit_can_generate_a_new_company_each_time(self):
+        result = run_repeated_audit(
+            SimulationConfig(n_employees=300, seed=30), repetitions=3, vary_dataset=True,
+        )
+        config = result["configuracion_base"]
+        self.assertFalse(config["conjunto_sintetico_fijo"])
+        self.assertEqual(config["semilla_datos_inicial"], 30)
+        self.assertEqual(config["semilla_datos_final"], 32)
+        self.assertEqual(config["semilla_particion_inicial"], 33)
+        self.assertEqual(config["semilla_particion_final"], 35)
+        self.assertIn("nuevo conjunto sintético", result["interpretacion_intervalos"])
+
 
 if __name__ == "__main__":
     unittest.main()
