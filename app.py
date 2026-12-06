@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
 
 from auditoria_v2 import SimulationConfig, run_audit  # noqa: E402
+from auditoria_real import audit_real_csv  # noqa: E402
 
 
 class DashboardHandler(BaseHTTPRequestHandler):
@@ -26,28 +27,44 @@ class DashboardHandler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self) -> None:  # noqa: N802
-        if urlparse(self.path).path not in ("/", "/index.html"):
+        path = urlparse(self.path).path
+        if path == "/template-real.csv":
+            template = (ROOT / "data" / "plantilla_auditoria_real.csv").read_bytes()
+            self._send(200, template, "text/csv; charset=utf-8")
+            return
+        if path not in ("/", "/index.html"):
             self._send(404, b"No encontrado", "text/plain; charset=utf-8")
             return
         page = (ROOT / "src" / "dashboard.html").read_bytes()
         self._send(200, page, "text/html; charset=utf-8")
 
     def do_POST(self) -> None:  # noqa: N802
-        if urlparse(self.path).path != "/api/audit":
+        path = urlparse(self.path).path
+        if path not in ("/api/audit", "/api/audit-real"):
             self._send(404, b'{"error":"No encontrado"}', "application/json")
             return
         try:
             length = int(self.headers.get("Content-Length", "0"))
-            if length > 10_000:
+            limit = 5_500_000 if path == "/api/audit-real" else 10_000
+            if length > limit:
                 raise ValueError("La solicitud es demasiado grande")
             payload = json.loads(self.rfile.read(length) or b"{}")
-            config = SimulationConfig(
-                n_employees=int(payload.get("n_employees", 1500)),
-                seed=int(payload.get("seed", 2026)),
-                penalty_women=float(payload.get("penalty_women", 0.30)),
-                penalty_reduced_hours=float(payload.get("penalty_reduced_hours", 0.20)),
-            )
-            result: dict[str, Any] = run_audit(config)
+            if path == "/api/audit-real":
+                csv_text = payload.get("csv_text")
+                if not isinstance(csv_text, str):
+                    raise ValueError("No se recibió el contenido CSV.")
+                result: dict[str, Any] = audit_real_csv(
+                    csv_text,
+                    rating_threshold=float(payload.get("rating_threshold", 4)),
+                )
+            else:
+                config = SimulationConfig(
+                    n_employees=int(payload.get("n_employees", 1500)),
+                    seed=int(payload.get("seed", 2026)),
+                    penalty_women=float(payload.get("penalty_women", 0.30)),
+                    penalty_reduced_hours=float(payload.get("penalty_reduced_hours", 0.20)),
+                )
+                result = run_audit(config)
             body = json.dumps(result, ensure_ascii=False, allow_nan=False).encode("utf-8")
             self._send(200, body, "application/json; charset=utf-8")
         except (ValueError, TypeError, json.JSONDecodeError) as error:

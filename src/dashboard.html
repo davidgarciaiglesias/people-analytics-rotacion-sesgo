@@ -23,6 +23,8 @@
     .table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}th{text-align:left;color:#738098;background:#f7f8fb;font-weight:700}th,td{padding:11px 10px;border-bottom:1px solid #edf0f5}td{font-variant-numeric:tabular-nums}td:first-child{font-variant-numeric:normal;font-weight:650;color:#35445d;white-space:normal;min-width:190px}
     .model-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:11px}.model-card{border:1px solid #e7ebf2;background:#fbfcfe;border-radius:12px;padding:14px}.model-card h3{font-size:13px;line-height:1.4;margin:0 0 12px}.model-card p{font-size:11px;color:#758299;margin:0 0 6px}.model-card strong{font-size:18px}
     .callout{border:1px solid #eadcae;background:#fffaf0;color:#68572a;border-radius:12px;padding:14px 16px;font-size:12px;line-height:1.6}.callout strong{color:#4d3d16}.muted{color:#8190a4}
+    .real-audit{margin-top:22px;padding:24px}.real-form{display:grid;grid-template-columns:minmax(0,1fr) 180px auto;gap:12px;align-items:end;margin-top:18px}.real-form label{display:block;font-size:12px;font-weight:700;color:#46566f;margin-bottom:7px}.real-form input[type=file],.real-form input[type=number]{width:100%;border:1px solid #d6deea;border-radius:9px;padding:10px;background:#fff;color:#34445f}.real-help{margin:8px 0 0;color:#758299;font-size:12px;line-height:1.55}.template-link{font-size:12px;color:#3557a4;font-weight:700}.real-results{margin-top:20px}.real-warning{background:#fff8e9;border:1px solid #f0dfb0;border-radius:10px;padding:11px 13px;color:#655326;font-size:12px;line-height:1.5;margin:8px 0}.real-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}.real-note{font-size:12px;color:#61718a;line-height:1.6;margin-top:14px}
+    @media(max-width:700px){.real-form{grid-template-columns:1fr}.real-summary{grid-template-columns:1fr 1fr}.real-audit{padding:17px}}
     .status{color:#64748b;font-size:12px;min-height:18px;margin-top:10px}.error{color:#b42318}.footer{color:#8792a3;font-size:11px;line-height:1.6;text-align:center;padding:5px}
     @media(max-width:900px){.layout{grid-template-columns:1fr}.controls{position:static}.metrics{grid-template-columns:repeat(2,1fr)}}
     @media(max-width:600px){.shell{padding:22px 14px 36px}.metrics{grid-template-columns:repeat(2,1fr);gap:8px}.metric{padding:13px}.metric-value{font-size:21px}.panel{padding:16px}.model-cards{grid-template-columns:1fr}.bar-row{grid-template-columns:110px 1fr 42px;gap:8px}.bar-label{font-size:11px}.panel-head{display:block}}
@@ -33,8 +35,8 @@
     <div class="topline"><span class="dot"></span> Laboratorio de People Analytics</div>
     <header>
       <h1>¿A quién selecciona el algoritmo?</h1>
-      <p class="intro">Explora cómo unas evaluaciones de supervisión sesgadas pueden influir en un modelo predictivo. Cambia los supuestos de la simulación y compara sus resultados con una medida independiente de rendimiento.</p>
-      <span class="tag">Simulación sintética · Los datos no salen de este equipo</span>
+      <p class="intro">Experimenta con datos ficticios o carga un CSV depurado de evaluaciones para comparar las notas entre grupos. La auditoría real resume diferencias; no decide sobre personas.</p>
+      <span class="tag">Simulación sintética + auditoría CSV local</span>
     </header>
 
     <div class="layout">
@@ -86,9 +88,26 @@
           <div class="model-cards" id="modelCards"></div>
         </section>
         <div class="callout"><strong>Importante:</strong> esto es un laboratorio educativo con datos sintéticos, no una herramienta para evaluar, contratar o promocionar personas reales. La “rúbrica estructurada” también es sintética: sirve para probar una idea de mitigación, no garantiza ausencia de sesgo en una empresa.</div>
-        <div class="footer">Todo se procesa localmente. La aplicación no carga archivos ni envía datos a Internet.</div>
+        <div class="footer">El CSV se procesa en este equipo y no se conserva. No se envían datos a Internet.</div>
       </section>
     </div>
+    <section class="card real-audit" aria-labelledby="realTitle">
+      <div class="panel-head"><div>
+        <h2 class="section-title" id="realTitle">Auditar evaluaciones reales</h2>
+        <p class="sub">Carga un CSV depurado para comparar qué porcentaje de cada grupo recibe una nota alta. El archivo se procesa en este equipo y no se guarda.</p>
+      </div></div>
+      <div class="callout"><strong>Antes de cargarlo:</strong> quita nombres, correos, números de empleado, comentarios y cualquier dato identificable. La app solo necesita una nota de supervisión y al menos una variable de grupo. Para comparar con rendimiento, añade una medida numérica independiente.</div>
+      <p class="real-help">Formato: una fila por evaluación; <code>nota_supervisor</code> (notas de 1 a 5), <code>genero</code> y/o <code>jornada_reducida</code> (con los grupos escritos en cada fila). Opcional: <code>rendimiento_independiente</code> (más alto = mejor rendimiento). Se necesitan al menos 20 filas. Si revisas a un supervisor concreto, filtra sus evaluaciones antes de cargar el archivo y no incluyas su nombre.</p>
+      <p class="real-help"><a class="template-link" href="/template-real.csv" download>Descargar plantilla CSV</a></p>
+      <div class="real-form">
+        <div><label for="realFile">Archivo CSV (máximo 5 MB)</label><input id="realFile" type="file" accept=".csv,text/csv"></div>
+        <div><label for="ratingThreshold">Nota considerada alta</label><input id="ratingThreshold" type="number" min="1" max="5" step="1" value="4"></div>
+        <button class="primary" id="runReal">Analizar archivo</button>
+      </div>
+      <div class="status" id="realStatus" role="status" aria-live="polite"></div>
+      <div class="real-results" id="realResults" hidden></div>
+      <p class="real-note">Sin <code>rendimiento_independiente</code>, el panel solo describe diferencias de notas; no puede confirmar si reflejan sesgo. Si la incluyes, el análisis considera alto rendimiento al 30 % superior de esa medida. Usa datos comparables del mismo periodo y puestos equivalentes.</p>
+    </section>
   </main>
   <script>
     const defaults={employees:1500,women:0.30,hours:0.20,seed:2026};
@@ -101,6 +120,7 @@
     const $=id=>document.getElementById(id);
     const fmt=(n,d=1)=>new Intl.NumberFormat("es-ES",{minimumFractionDigits:d,maximumFractionDigits:d}).format(n);
     const pct=n=>`${fmt(n*100,1)} %`;
+    const points=n=>`${fmt(n*100,1)} puntos porcentuales`;
     function syncControls(){
       $("employeesOut").textContent=fmt(Number($("employees").value),0);
       $("womenOut").textContent=fmt(Number($("women").value),2);
@@ -115,6 +135,24 @@
       return `<div class="bar-row"><div class="bar-label">${label}</div><div class="track"><div class="fill ${green?"green":""}" style="width:${width}%"></div></div><div class="bar-value">${fmt(value,3)}</div></div>`;
     }
     function getAudit(model,group){return group==="gender"?model.auditorias.genero_mujer_vs_hombre:model.auditorias.jornada_reducida_si_vs_no;}
+    function escapeHTML(value){return String(value).replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));}
+    function renderReal(data){
+      const results=$("realResults");
+      const auc=data.auc_rendimiento_independiente===null?"No disponible":fmt(data.auc_rendimiento_independiente,3);
+      let html=`<div class="real-summary">${metric("Filas analizadas",fmt(data.n,0),"Solo se muestra el resumen")}${metric("Notas altas",pct(data.porcentaje_seleccionado),`Umbral: nota ≥ ${fmt(data.nota_umbral,0)}`)}${metric("AUC vs. medida independiente",auc,data.referencia_independiente?"Ordenación de las notas":"Añade la columna de rendimiento para calcularla")}</div>`;
+      html+=data.grupos_auditados.map(a=>{
+        const hasPerf=data.referencia_independiente;
+        let rows=Object.entries(a.grupos).map(([label,g])=>`<tr><td>${escapeHTML(label)}</td><td>${fmt(g.n,0)}</td><td>${pct(g.porcentaje_seleccion)}</td>${hasPerf?`<td>${g.alto_rendimiento_n}</td><td>${g.oportunidad===null?"—":pct(g.oportunidad)}</td>`:""}</tr>`).join("");
+        let note=`La razón de selección es ${a.razon_seleccion_min_max===null?"—":fmt(a.razon_seleccion_min_max,3)}. La diferencia de notas altas entre el grupo menos seleccionado (${escapeHTML(a.grupo_menor_seleccion)}) y el más seleccionado (${escapeHTML(a.grupo_mayor_seleccion)}) es ${points(a.diferencia_seleccion_menor_mayor)}.`;
+        if(hasPerf){
+          note+=` Entre personas de alto rendimiento, la diferencia entre el grupo con menor oportunidad (${escapeHTML(a.grupo_menor_oportunidad||"—")}) y el de mayor oportunidad (${escapeHTML(a.grupo_mayor_oportunidad||"—")}) es ${a.diferencia_oportunidad_menor_mayor===null?"—":points(a.diferencia_oportunidad_menor_mayor)}.`;
+          note+=` Diferencia máxima en selección entre personas sin alto rendimiento (odds igualadas): ${a.diferencia_odds_igualadas===null?"—":points(a.diferencia_odds_igualadas)}.`;
+        }
+        return `<section class="card panel" style="margin-top:12px"><h3 class="section-title">Comparación: ${escapeHTML(a.columna)}</h3><div class="table-wrap"><table><thead><tr><th>Grupo</th><th>Personas</th><th>Con nota alta</th>${hasPerf?"<th>Personas de alto rendimiento</th><th>Selección entre alto rendimiento</th>":""}</tr></thead><tbody>${rows}</tbody></table></div><p class="real-help">${note}</p></section>`;
+      }).join("");
+      html+=data.advertencias.map(w=>`<div class="real-warning">${escapeHTML(w)}</div>`).join("");
+      results.innerHTML=html;results.hidden=false;
+    }
     function draw(){
       if(!result)return;
       const models=result.modelos;
@@ -158,6 +196,19 @@
     $("run").addEventListener("click",run);
     $("reset").addEventListener("click",()=>{for(const [k,v] of Object.entries(defaults))$(k).value=v;syncControls();run();});
     document.querySelectorAll(".tab").forEach(tab=>tab.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));tab.classList.add("active");groupMode=tab.dataset.group;draw();}));
+    $("runReal").addEventListener("click",async()=>{
+      const file=$("realFile").files[0],button=$("runReal"),status=$("realStatus"),results=$("realResults");
+      if(!file){status.className="status error";status.textContent="Elige un archivo CSV primero.";return;}
+      if(file.size>5*1024*1024){status.className="status error";status.textContent="El archivo supera el límite de 5 MB.";return;}
+      button.disabled=true;status.className="status";status.textContent="Analizando el archivo en este equipo…";results.hidden=true;
+      try{
+        const csvText=await file.text();
+        const response=await fetch("/api/audit-real",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({csv_text:csvText,rating_threshold:Number($("ratingThreshold").value)})});
+        const data=await response.json();if(!response.ok)throw new Error(data.error||"No se pudo analizar el CSV.");
+        renderReal(data);status.textContent="Análisis completado. No se muestran filas individuales.";
+      }catch(error){status.className="status error";status.textContent=error.message;}
+      finally{button.disabled=false;}
+    });
     syncControls();run();
   </script>
 </body>

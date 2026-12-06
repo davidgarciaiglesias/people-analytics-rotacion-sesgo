@@ -51,10 +51,10 @@ Los efectos sobre el burnout salen algo más bajos que los programados por la **
 
 ```
 app.py      servidor local de la aplicación visual
-src/        simulación, auditoría y panel visual (auditoria_v2.py, dashboard.html)
+src/        simulación, auditoría CSV y panel (auditoria_v2.py, auditoria_real.py, dashboard.html)
 tests/      pruebas de reproducibilidad, separación y métricas
 docs/       diseño del proyecto e informe de resultados
-data/       reservado para datos exportados (la simulación no los publica)
+data/       plantilla CSV vacía para la auditoría local
 ```
 
 ## Versión 2.0: auditoría inicial de sesgo
@@ -106,9 +106,26 @@ Con el entorno virtual activado y desde la carpeta raíz del proyecto, inicia el
 python app.py
 ```
 
-Abre `http://127.0.0.1:8501` en el navegador. El panel permite cambiar el tamaño de la simulación, la semilla y las dos penalizaciones; muestra la capacidad predictiva y compara las tasas de selección y métricas de equidad de los tres modelos. El servidor escucha solo en el propio equipo y no requiere dependencias adicionales a las de `requirements.txt`. Para cerrarlo, vuelve a la terminal y pulsa `Ctrl+C`.
+Abre `http://127.0.0.1:8501` en el navegador. La sección de simulación permite cambiar el tamaño, la semilla y las penalizaciones. Más abajo está la auditoría de CSV local. El servidor escucha solo en el propio equipo y no requiere dependencias adicionales a las de `requirements.txt`. Para cerrarlo, vuelve a la terminal y pulsa `Ctrl+C`.
 
-El panel trabaja con datos sintéticos generados al ejecutar cada auditoría. No carga datos reales ni debe utilizarse para decidir sobre personas empleadas.
+### Auditar un CSV de evaluaciones
+
+La aplicación permite cargar un archivo CSV depurado desde el panel. El archivo se procesa en memoria en el propio equipo y no se guarda. La aplicación devuelve únicamente métricas agregadas; no muestra filas individuales. El tamaño máximo es 5 MB y se requieren al menos 20 filas.
+
+Usa la [plantilla CSV](data/plantilla_auditoria_real.csv) o prepara un archivo con estos encabezados:
+
+| Columna | Requisito | Uso |
+|---|---|---|
+| `nota_supervisor` | Obligatoria; número de 1 a 5 | La app considera “nota alta” la nota igual o superior al umbral elegido (por defecto, 4). |
+| `genero` | Opcional; al menos dos categorías | Compara los porcentajes de nota alta entre categorías. |
+| `jornada_reducida` | Opcional; al menos dos categorías | Compara los porcentajes de nota alta entre categorías. |
+| `rendimiento_independiente` | Opcional; número donde más alto significa mejor rendimiento | Usa el 30 % superior como referencia de alto rendimiento y calcula AUC, igualdad de oportunidad y odds igualadas. |
+
+Incluye al menos una de las columnas de grupo (`genero` o `jornada_reducida`). Puedes usar nombres de categoría como `mujer` y `hombre`, o `sí` y `no`; la app compara las categorías presentes. Prepara una fila por evaluación, del mismo periodo y de puestos comparables. Para revisar a un supervisor concreto, filtra el archivo a sus evaluaciones antes de cargarlo; no incluyas su nombre. Si hay menos de 20 personas en una categoría, el panel lo advertirá y sus porcentajes pueden ser inestables.
+
+Antes de cargar datos, elimina nombres, correos, números de empleado, comentarios y cualquier otra información identificable; conserva solo las columnas necesarias. Usa únicamente datos que tengas autorización para analizar. Si no incluyes `rendimiento_independiente`, la app solo describe diferencias entre notas: **no puede determinar si reflejan sesgo**. Con esa columna, considera como “alto rendimiento” a quienes están en el percentil 70 o superior de la medida; los empates en el corte pueden hacer que el grupo incluya más del 30 %. Incluso con esa referencia, una diferencia es una señal para investigar, no una prueba automática de discriminación ni una conclusión sobre un supervisor individual.
+
+Este modo no entrena un modelo predictivo con empleados reales ni recomienda decisiones de contratación, promoción o desempeño. Audita las evaluaciones con datos agregados. La simulación sigue disponible por separado para demostrar, con datos ficticios y verdad conocida, cómo pueden aparecer las brechas. El CSV se transmite solo al servidor local en `127.0.0.1`; la aplicación no lo guarda, no registra su contenido y no lo envía a Internet.
 
 También puedes ejecutar la simulación y la auditoría directamente desde la terminal:
 
@@ -128,17 +145,18 @@ Para verificar la reproducibilidad y las métricas:
 python -m unittest discover -s tests -v
 ```
 
-El repositorio contiene el código fuente, no un modelo preentrenado: cada ejecución genera los datos y vuelve a ajustar los modelos con la semilla configurada. Los datos se crean en memoria y la verdad oculta no se entrega a los modelos.
+El repositorio contiene código fuente, no un modelo preentrenado. En la simulación, cada ejecución genera datos y vuelve a ajustar los modelos con la semilla configurada. En el modo CSV, la aplicación calcula una auditoría de las notas cargadas, sin entrenar un predictor.
 
 ## Limitaciones
 
-Son datos **sintéticos** y los valores de los parámetros (fuerza de cada relación, fiabilidad de las escalas, tasa de rotación) los he fijado yo; no proceden de una empresa real ni pretenden reflejarla. Los resultados muestran que los métodos funcionan en un mundo simplificado, no cuánto efecto hay en el mundo real. Más detalles en el informe.
+La simulación usa datos **sintéticos** y parámetros definidos para el experimento; no estima cuánto sesgo hay en una empresa real. El modo CSV puede señalar diferencias observadas, pero su interpretación depende de la calidad y comparabilidad de los datos. Sin una medida independiente de rendimiento no permite separar diferencias de notas de diferencias de rendimiento; aun con ella, los resultados son descriptivos y requieren revisión contextual. La aplicación es un prototipo local de investigación, no un sistema validado para decisiones de personal.
 
 ## Próximos pasos
 
 - Repetir el análisis con varias semillas y tamaños de penalización para estimar la variabilidad de las métricas.
 - Incorporar el apoyo del supervisor y un análisis factorial confirmatorio de las escalas.
-- Un dashboard sencillo con los resultados.
+- Repetir las auditorías con distintos periodos, definiciones de “nota alta” y medidas de rendimiento independientes.
+- Ampliar el análisis para evaluar diferencias entre supervisores, controlando por puesto y periodo.
 
 ## Herramientas
 
