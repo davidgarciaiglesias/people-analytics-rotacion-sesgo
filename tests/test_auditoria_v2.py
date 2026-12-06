@@ -123,6 +123,24 @@ class SimulationTests(unittest.TestCase):
         self.assertEqual(config["semilla_particion_final"], 35)
         self.assertIn("nuevo conjunto sintético", result["interpretacion_intervalos"])
 
+    def test_repeated_audit_reports_descriptive_80_percent_reference(self):
+        result = run_repeated_audit(
+            SimulationConfig(
+                n_employees=300, seed=41,
+                penalty_women=0, penalty_reduced_hours=0,
+            ),
+            repetitions=3,
+            vary_dataset=True,
+        )
+        reference = result["regla_80_como_referencia_descriptiva"]
+        self.assertEqual(reference["umbral"], 0.80)
+        self.assertIn("no una prueba de sesgo", reference["nota"])
+        for model in reference["proporcion_replicas_con_razon_inferior"].values():
+            self.assertGreaterEqual(model["genero"], 0)
+            self.assertLessEqual(model["genero"], 1)
+            self.assertGreaterEqual(model["jornada_reducida"], 0)
+            self.assertLessEqual(model["jornada_reducida"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()

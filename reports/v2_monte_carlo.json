@@ -106,6 +106,24 @@
       }
     }
   },
+  "regla_80_como_referencia_descriptiva": {
+    "umbral": 0.8,
+    "proporcion_replicas_con_razon_inferior": {
+      "supervisor_sin_genero": {
+        "genero": 0.19,
+        "jornada_reducida": 0.8833333333333333
+      },
+      "supervisor_con_genero": {
+        "genero": 0.9733333333333334,
+        "jornada_reducida": 0.88
+      },
+      "mitigacion_criterio_estructurado_sin_genero": {
+        "genero": 0.13666666666666666,
+        "jornada_reducida": 0.4766666666666667
+      }
+    },
+    "nota": "Proporción de réplicas cuya razón observada de selección min/max es inferior a 0,80. Es un indicador descriptivo sujeto a variación muestral, no una prueba de sesgo ni una conclusión legal."
+  },
   "diferencias_emparejadas_rubrica_vs_supervisor_sin_genero": {
     "rubrica_vs_supervisor_sin_genero": {
       "auc_rendimiento_real_oculto": {

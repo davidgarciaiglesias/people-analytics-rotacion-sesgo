@@ -55,7 +55,7 @@ src/        simulación V1 y V2, análisis de réplicas, auditoría CSV y panel
 tests/      pruebas de reproducibilidad, separación y métricas
 docs/       diseño, informe y guía detallada de la aplicación local
 data/       plantilla CSV vacía y ejemplo ficticio para probar la auditoría
-reports/    resúmenes de 300 empresas simuladas y 200 particiones fijas, con figuras SVG
+reports/    análisis con penalizaciones, referencia sin sesgo y particiones fijas, con figuras SVG
 ```
 
 ## Versión 2.0: auditoría simulada de sesgo
@@ -68,7 +68,7 @@ Se generaron 300 empresas sintéticas nuevas (semillas `2026`–`2325`), con una
 |---|---:|---:|---:|---:|---:|
 | Notas, sin género | 0,715 [0,652–0,766] | 0,889 [0,689–0,994] | −0,040 [−0,196–0,139] | 0,499 [0,174–0,933] | −0,231 [−0,457–0,099] |
 | Notas, con género | 0,708 [0,644–0,758] | 0,532 [0,301–0,796] | −0,245 [−0,447–−0,050] | 0,506 [0,178–0,967] | −0,224 [−0,457–0,092] |
-| Rúbrica simulada | 0,716 [0,652–0,767] | 0,902 [0,709–0,994] | −0,002 [−0,155–0,165] | 0,812 [0,506–0,990] | 0,000 [−0,257–0,278] |
+| Rúbrica simulada, sin género | 0,716 [0,652–0,767] | 0,902 [0,709–0,994] | −0,002 [−0,155–0,165] | 0,812 [0,506–0,990] | 0,000 [−0,257–0,278] |
 
 La razón de selección es la tasa menor dividida por la mayor; 1 significa tasas iguales. La oportunidad se expresa como diferencia con signo entre grupos de alto rendimiento oculto. La figura muestra las medianas y los percentiles:
 
@@ -76,7 +76,11 @@ La razón de selección es la tasa menor dividida por la mayor; 1 significa tasa
 
 Con datos nuevos en cada réplica, la diferencia de oportunidad por jornada reducida pasa de −0,231 con notas sin género a aproximadamente 0 con la rúbrica simulada. La diferencia fue más favorable para jornada reducida en el **95,7 %** de réplicas. Esta cifra compara el signo (jornada reducida menos completa): la diferencia con rúbrica fue mayor que la diferencia con notas.
 
-La definición estricta de **brecha menor en valor absoluto** da otro porcentaje: la magnitud de la diferencia fue menor con la rúbrica en el **78 %** de réplicas. La rúbrica se genera a partir del rendimiento real sin penalización, por construcción; el resultado prueba ese escenario idealizado, no que una rúbrica real reduzca el sesgo. Las penalizaciones `0,30` y `0,20` son parámetros del experimento, no estimaciones de empresas reales. La sensibilidad del conjunto fijo de 200 particiones está en [`reports/v2_replicas.json`](reports/v2_replicas.json).
+La diferencia entre el 95,7 % y el 78 % se debe a que una diferencia puede pasar de negativa a ligeramente positiva: mejora con signo, pero su tamaño no siempre se acerca a cero. En género, rúbrica y notas sin género son muy similares (razón 0,902 frente a 0,889; oportunidad −0,002 frente a −0,040), con intervalos amplios y muy solapados; no aparece una mejora clara. La rúbrica se genera a partir del rendimiento real sin penalización, por construcción; el resultado prueba ese escenario idealizado, no que una rúbrica real reduzca el sesgo. Las penalizaciones `0,30` y `0,20` son parámetros del experimento, no estimaciones de empresas reales. La sensibilidad del conjunto fijo de 200 particiones está en [`reports/v2_replicas.json`](reports/v2_replicas.json).
+
+### Referencia sin penalizaciones
+
+Con ambas penalizaciones fijadas en cero y 300 empresas nuevas, el cociente de selección género quedó por debajo de 0,80 en el 14,0 % de réplicas para el modelo sin género y en el 15,7 % para la rúbrica. Si el modelo incluye género, ocurrió en el 38,3 %. Para jornada reducida, las proporciones fueron 44,3 %, 42,7 % y 50,3 %, respectivamente; este grupo es menor en la simulación. El escenario muestra que una razón baja puede aparecer por variación muestral incluso sin penalizaciones programadas. El umbral 0,80 es aquí una referencia descriptiva, no una prueba estadística de sesgo ni una conclusión legal. Resultados completos: [`reports/v2_sin_sesgo.json`](reports/v2_sin_sesgo.json) y [`reports/v2_sin_sesgo.svg`](reports/v2_sin_sesgo.svg).
 
 ## Ejecutar y reproducir
 
@@ -90,6 +94,7 @@ python -m pip install -r requirements.txt
 python src/atlantica_contact_completo.py
 python src/auditoria_v2.py
 python -m src.replicas_v2 --repetitions 300 --vary-dataset --output reports/v2_monte_carlo.json --figure reports/v2_monte_carlo.svg
+python -m src.replicas_v2 --repetitions 300 --vary-dataset --penalty-women 0 --penalty-reduced-hours 0 --output reports/v2_sin_sesgo.json --figure reports/v2_sin_sesgo.svg
 python -m unittest discover -s tests -v
 ```
 

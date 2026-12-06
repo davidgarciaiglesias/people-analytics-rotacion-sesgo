@@ -90,6 +90,14 @@ def run_repeated_audit(
         model: {metric: _summarize(series) for metric, series in metrics.items()}
         for model, metrics in values.items()
     }
+    threshold = 0.80
+    rule_80_violations = {
+        model: {
+            "genero": float(np.mean(np.asarray(metrics["razon_seleccion_genero"]) < threshold)),
+            "jornada_reducida": float(np.mean(np.asarray(metrics["razon_seleccion_jornada"]) < threshold)),
+        }
+        for model, metrics in values.items()
+    }
 
     # Comparación emparejada por semilla. Una diferencia negativa en la
     # magnitud de brecha indica una brecha menor con la rúbrica simulada.
@@ -146,6 +154,14 @@ def run_repeated_audit(
             "conjunto_sintetico_fijo": not vary_dataset,
         },
         "resumen_por_modelo": summaries,
+        "regla_80_como_referencia_descriptiva": {
+            "umbral": threshold,
+            "proporcion_replicas_con_razon_inferior": rule_80_violations,
+            "nota": (
+                "Proporción de réplicas cuya razón observada de selección min/max es inferior a 0,80. "
+                "Es un indicador descriptivo sujeto a variación muestral, no una prueba de sesgo ni una conclusión legal."
+            ),
+        },
         "diferencias_emparejadas_rubrica_vs_supervisor_sin_genero": comparisons,
         "interpretacion_intervalos": (
             "Los percentiles 2,5 y 97,5 resumen la distribución de las métricas entre réplicas. "
@@ -168,7 +184,7 @@ def write_selection_ratio_svg(summary: dict[str, Any], path: Path) -> None:
     model_labels = {
         "supervisor_sin_genero": "Supervisor, sin género",
         "supervisor_con_genero": "Supervisor, con género",
-        "mitigacion_criterio_estructurado_sin_genero": "Rúbrica simulada",
+        "mitigacion_criterio_estructurado_sin_genero": "Rúbrica simulada, sin género",
     }
     panels = (
         ("razon_seleccion_genero", "Género"),
@@ -230,11 +246,18 @@ def main() -> None:
     parser.add_argument("--vary-dataset", action="store_true", help="Genera una empresa sintética nueva en cada réplica")
     parser.add_argument("--seed", type=int, default=2026)
     parser.add_argument("--n-employees", type=int, default=1500)
+    parser.add_argument("--penalty-women", type=float, default=0.30)
+    parser.add_argument("--penalty-reduced-hours", type=float, default=0.20)
     parser.add_argument("--output", type=Path, default=Path("reports/v2_replicas.json"))
     parser.add_argument("--figure", type=Path, default=Path("reports/v2_seleccion_intervalos.svg"))
     args = parser.parse_args()
     result = run_repeated_audit(
-        SimulationConfig(n_employees=args.n_employees, seed=args.seed),
+        SimulationConfig(
+            n_employees=args.n_employees,
+            seed=args.seed,
+            penalty_women=args.penalty_women,
+            penalty_reduced_hours=args.penalty_reduced_hours,
+        ),
         repetitions=args.repetitions,
         vary_dataset=args.vary_dataset,
     )

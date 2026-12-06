@@ -126,7 +126,7 @@ El algoritmo está limitado por la calidad de la información que recibe: las no
 
 ## 8. Reproducibilidad
 
-V1 se ejecuta desde la raíz con `python src/atlantica_contact_completo.py`. V2 con una partición se ejecuta con `python src/auditoria_v2.py`. Las 300 réplicas con nuevos conjuntos y cortes se regeneran con `python -m src.replicas_v2 --repetitions 300 --vary-dataset --output reports/v2_monte_carlo.json --figure reports/v2_monte_carlo.svg`. Para repetir 200 particiones del mismo conjunto, usa `python -m src.replicas_v2 --repetitions 200`. Las pruebas se ejecutan con `python -m unittest discover -s tests -v`. La verdad oculta se genera por separado y solo se usa para evaluar después de predecir.
+V1 se ejecuta desde la raíz con `python src/atlantica_contact_completo.py`. V2 con una partición se ejecuta con `python src/auditoria_v2.py`. Las 300 réplicas con penalizaciones y con penalizaciones cero se regeneran, respectivamente, con `python -m src.replicas_v2 --repetitions 300 --vary-dataset --output reports/v2_monte_carlo.json --figure reports/v2_monte_carlo.svg` y `python -m src.replicas_v2 --repetitions 300 --vary-dataset --penalty-women 0 --penalty-reduced-hours 0 --output reports/v2_sin_sesgo.json --figure reports/v2_sin_sesgo.svg`. Para repetir 200 particiones del mismo conjunto, usa `python -m src.replicas_v2 --repetitions 200`. Las pruebas se ejecutan con `python -m unittest discover -s tests -v`. La verdad oculta se genera por separado y solo se usa para evaluar después de predecir.
 
 ## 9. Versión 2.0: sesgo en las evaluaciones y auditoría de equidad
 
@@ -160,7 +160,21 @@ La tabla muestra la mediana [percentiles 2,5–97,5] entre empresas generadas de
 
 Para jornada reducida, la diferencia mediana de oportunidad pasa de −0,231 con las notas del supervisor sin género a aproximadamente 0 con la rúbrica simulada. La diferencia **con signo** (jornada reducida menos completa) fue más favorable con rúbrica en el 95,7 % de pares de réplicas: la diferencia con rúbrica era numéricamente mayor. Esto no significa siempre que la brecha fuese menor: al comparar el **valor absoluto** de la diferencia, la brecha fue menor con la rúbrica en el 78 % de las réplicas. Las tasas varían bastante entre empresas simuladas y los intervalos incluyen resultados desfavorables; la proporción favorable no elimina esa incertidumbre.
 
-La rúbrica se genera desde el rendimiento real sin penalizaciones de grupo. Por tanto, su mejor resultado para jornada reducida es una consecuencia esperable de la construcción del ejemplo, no una prueba de que una rúbrica real mitigaría sesgo.
+En género, rúbrica y notas sin género son prácticamente equivalentes en sus medianas (razón 0,902 frente a 0,889; oportunidad −0,002 frente a −0,040) y sus intervalos se solapan ampliamente. No se observa una mejora clara de la rúbrica en esa dimensión.
+
+La diferencia entre el 95,7 % y el 78 % viene de que la brecha con rúbrica pasa de negativa a ligeramente positiva en algunas réplicas: la diferencia con signo es entonces mayor, pero su valor absoluto no necesariamente es menor. La rúbrica se genera desde el rendimiento real sin penalizaciones de grupo. Por tanto, su mejor resultado para jornada reducida es una consecuencia esperable de la construcción del ejemplo, no una prueba de que una rúbrica real mitigaría sesgo.
+
+### 9.3.1 Referencia con penalizaciones a cero
+
+Como referencia, se repitió el análisis con ambas penalizaciones fijadas en cero y 300 empresas sintéticas nuevas. La tabla indica en qué proporción de réplicas la razón de selección observada cayó por debajo de 0,80:
+
+| Modelo sin penalizaciones | Género | Jornada reducida |
+|---|---:|---:|
+| Supervisor, sin género | 14,0 % | 44,3 % |
+| Supervisor, con género | 38,3 % | 42,7 % |
+| Rúbrica simulada, sin género | 15,7 % | 50,3 % |
+
+El grupo con jornada reducida es menor en esta simulación, y la razón fluctúa más. El escenario también muestra que una razón inferior a 0,80 puede aparecer aunque no se haya programado una penalización en las notas; si el algoritmo recibe género, puede además ajustar asociaciones casuales de la muestra. Aquí la regla del 80 % funciona solo como **referencia descriptiva**: no es una prueba estadística de sesgo ni una conclusión legal. Datos completos: [`reports/v2_sin_sesgo.json`](../reports/v2_sin_sesgo.json) y figura [`reports/v2_sin_sesgo.svg`](../reports/v2_sin_sesgo.svg).
 
 ### 9.4 Sensibilidad entre 200 particiones de una empresa fija
 
